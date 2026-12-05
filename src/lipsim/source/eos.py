@@ -271,7 +271,6 @@ class LatticeEOS:
     def single_phase(self, rho, e):
         v = self.m / rho
         eth = e - self.phi_c(v) / self.m
-        self.diag["T_floor_hits"] += int(np.sum(eth < self.cv_atom / self.m * 1.0))  # review #1, item 6
         T = self.T_of_eth(eth)
         p = self.p_vT(v, T)
         return T, p

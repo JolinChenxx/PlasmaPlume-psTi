@@ -104,6 +104,7 @@ class Target1D:
         self.Tl = np.full(self.N, T0)
         self.Te = np.full(self.N, T0)
         self.ee = self.mat.eps(self.Te)
+        self._eps_1K = float(self.mat.eps(np.array([1.0]))[0])
         self.frag = np.zeros(self.N, bool)
         self.two = np.zeros(self.N, bool)
         self.xvap = np.zeros(self.N)
@@ -128,6 +129,10 @@ class Target1D:
     def _eos_update(self):
         eos = self.eos
         T, p = eos.single_phase(self.rho, self.el)
+        # review #1 item 6 / #2 item 3: count genuine 1 K floor hits (single-phase cells only; energy is never altered)
+        eth = self.el - eos.phi_c(eos.m / self.rho) / eos.m
+        eos.diag["T_floor_hits"] += int(np.sum((~self.frag) & (eth < eos.cv_atom / eos.m)))
+        self.diag_e_floor = getattr(self, "diag_e_floor", 0) + int(np.sum(self.ee < self._eps_1K))
         newfrag = (~self.frag) & eos.inside_spinodal(self.rho, T)
         self.frag |= newfrag
         two = np.zeros(self.N, bool)
