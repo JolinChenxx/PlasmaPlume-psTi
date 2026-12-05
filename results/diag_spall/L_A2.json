@@ -1,0 +1,46 @@
+[
+ {
+  "F_Jcm2": 0.568,
+  "exp_nm": 25.109,
+  "removal_nm": 9.754628431115545,
+  "spall_depth_if_0.5GPa_nm": 79.35351927497145,
+  "spall_depth_if_1.0GPa_nm": 79.35351927497145,
+  "spall_depth_if_1.5GPa_nm": 79.35351927497145,
+  "spall_depth_if_2.0GPa_nm": 79.35351927497145,
+  "spall_depth_if_3.0GPa_nm": 79.35351927497145,
+  "max_tension_in_liquid_GPa": 3.06750148180616
+ },
+ {
+  "F_Jcm2": 1.129,
+  "exp_nm": 40.136,
+  "removal_nm": 18.639285254530616,
+  "spall_depth_if_0.5GPa_nm": 101.5582643241777,
+  "spall_depth_if_1.0GPa_nm": 101.5582643241777,
+  "spall_depth_if_1.5GPa_nm": 101.5582643241777,
+  "spall_depth_if_2.0GPa_nm": 1.0,
+  "spall_depth_if_3.0GPa_nm": 0.0,
+  "max_tension_in_liquid_GPa": 2.566865049736715
+ },
+ {
+  "F_Jcm2": 1.684,
+  "exp_nm": 59.948,
+  "removal_nm": 25.783317194896075,
+  "spall_depth_if_0.5GPa_nm": 117.33257020663603,
+  "spall_depth_if_1.0GPa_nm": 117.33257020663603,
+  "spall_depth_if_1.5GPa_nm": 1.0,
+  "spall_depth_if_2.0GPa_nm": 1.0,
+  "spall_depth_if_3.0GPa_nm": 0.0,
+  "max_tension_in_liquid_GPa": 2.777699655875309
+ },
+ {
+  "F_Jcm2": 2.813,
+  "exp_nm": 80.487,
+  "removal_nm": 38.79223451487029,
+  "spall_depth_if_0.5GPa_nm": 134.74867851526312,
+  "spall_depth_if_1.0GPa_nm": 2.02,
+  "spall_depth_if_1.5GPa_nm": 1.0,
+  "spall_depth_if_2.0GPa_nm": 1.0,
+  "spall_depth_if_3.0GPa_nm": 0.0,
+  "max_tension_in_liquid_GPa": 2.9883036886665746
+ }
+]
