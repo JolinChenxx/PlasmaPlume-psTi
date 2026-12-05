@@ -184,3 +184,16 @@ psTi_ttm_lin2008: {value: "Lin, Zhigilei & Celli, PRB 77, 075133 (2008), Ti tabl
 # ---------------------------------------------------------------- C: EOS sources
 psTi_eos_H: {value: {Tc_K: 15500, Pc_GPa: 0.7, rhoc_g_cc: 0.5, Tm_Ti_K: 1941}, unit: "-", grade: C, source: "Kerley, SAND2003-3785 (2003), data/eos/src (SHA-256 in data/eos/README.md)", uncertainty: "critical point predicted, not measured", date: 2026-12-05, verified: true}
 psTi_eos_L: {value: {Tc_K: 12000}, unit: K, grade: C, source: "Levashov & Khishchenko / Povarnitsyn wide-range EOS for Ti (review_ps_ti §1); exact reference and formulas to be fixed in P1", uncertainty: "±1.5 kK across literature", date: 2026-12-05, verified: false}
+
+# ---------------------------------------------------------------- C/F: source-model EOS (PREREG_psTi amendment A2, 2026-12-05)
+psTi_mean_atomic_mass: {value: 44.71, unit: u, grade: C, source: "psTi_composition_at with IUPAC atomic weights", uncertainty: "from composition", date: 2026-12-05, verified: true}
+psTi_Ecoh: {value: 4.72, unit: eV/atom, grade: C, source: "Atom-fraction mean of elemental cohesive energies Ti 4.85, Al 3.39, V 5.31 eV/atom (Kittel, Introduction to Solid State Physics, Table 3.1; values from memory)", uncertainty: "±0.1 eV (alloy mixing ignored)", date: 2026-12-05, verified: false,
+            note: "fixes the vapour-side asymptote of the UBER cold curve"}
+psTi_B0: {value: 115.0e9, unit: Pa, grade: C, source: "Ti-6Al-4V handbook E = 113.8 GPa, nu = 0.342 -> K = E/(3(1-2nu)) = 120 GPa; elemental Ti K = 110 GPa (Kerley 2003)", uncertainty: "105-120 GPa", date: 2026-12-05, verified: false}
+psTi_gamma0: {value: 1.2, unit: "1", grade: C, source: "Grueneisen parameter of Ti at ambient density, 1.18-1.23 across handbook and shock data (values from memory)", uncertainty: "±0.1", date: 2026-12-05, verified: false}
+psTi_Lf: {value: 2.90e5, unit: J/kg, grade: C, source: "Hobmaier et al. 2026 TTM inputs for Ti6Al4V (data/ttm/hobmaier2026_lattice_heat_capacity_inputs.dat), from Boivineau 2006", uncertainty: "±10%", date: 2026-12-05, verified: true}
+psTi_eos_form: {value: "UBER cold curve (tail a -> a/sqrt(1+kappa a)) + linear-in-T thermal pressure k T [1+(3 gamma0-1) v0/v]/v + C_v = 3k + L_f ramp", unit: "-", grade: F, source: "PREREG_psTi amendment A2; Rose et al., PRB 29, 2963 (1984)", uncertainty: "form", date: 2026-12-05, verified: true,
+                note: "kappa is set by T_c only: EOS-L 12.0 kK, EOS-H 15.5 kK. rho_c, P_c, T_b and dH_vap are predictions"}
+psTi_Gamma_e: {value: 0.6667, unit: "1", grade: F, source: "free-electron Grueneisen coefficient, PREREG_psTi A2", uncertainty: "form", date: 2026-12-05, verified: true}
+psTi_Tc_cheng2009: {value: {Tc_K: 7500, rhoc_kg_m3: 1009}, unit: "-", grade: C, source: "Cheng et al., Appl. Surf. Sci. 255, 8171 (2009), Table 1 (Ti), citing Martynyuk / Boboridis / Hoch", uncertainty: spread, date: 2026-12-05, verified: true,
+                    note: "literature spread only; not an input"}

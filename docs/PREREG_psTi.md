@@ -74,3 +74,28 @@ Reason: the literature check (docs/G1_literature_psTi.md) found no fully readabl
    - Sensitivity member in G1 only: Lin, Zhigilei & Celli (2008), elemental Ti.
    - The baseline is not switched after G1. If the baseline fails and Lin passes, this is reported, and the source falls under the G1 failure rule (§3).
 3. **Fluence convention:** peak fluence F0 = 2E/(π w0²), which reproduces Table 1 at w0 = 31 µm. Literature values are converted to peak fluence before comparison, using the convention each paper states.
+
+### A2 (2026-12-05 20:40 UTC+8, before any source run; no experimental image has been viewed)
+Reason: §2 left the EOS formulas, the spall/fragmentation criterion, the recession-front definition and the κ_e rule beyond its table open. They are fixed here. A prototype of the EOS was evaluated only for its own thermodynamic properties (critical point, boiling point), never against ablation data.
+
+1. **EOS form (both members), per atom of mean mass 44.71 u:** f(v, T) = φ_c(v) − k T Φ(v) + f_T(T) + f_m(T).
+   - **Cold curve φ_c:** universal binding-energy relation (Rose, Smith, Guinea & Ferrante, PRB 29, 2963 (1984)), φ_c = E_coh [1 − (1 + a + 0.05 a³) e^(−a)], a = (r_ws − r_ws0)/ℓ, ℓ = [E_coh/(12π B0 r_ws0)]^½, with E_coh, B0 and ρ0 from the registry.
+   - For expansion (a > 0) a is replaced by a/(1 + κ a)^½. This keeps E_coh and B0 unchanged and softens the attractive tail. **κ is the only parameter set by the critical point:** EOS-L T_c = 12.0 kK, EOS-H T_c = 15.5 kK.
+   - ρ_c, P_c, the 1-bar boiling point and ΔH_vap are **predictions**, reported against Kerley 2003 (0.5 g/cc, 0.7 GPa) and handbook Ti (3560 K, ≈ 4.4 eV). They are not tuned.
+   - **Thermal term:** Φ(v) = ln(v/v0) + (3γ0 − 1)(1 − v0/v), i.e. a thermal-pressure coefficient (∂p/∂T)_v = (k/v)[1 + (3γ0 − 1) v0/v]: Mie–Grüneisen 3γ0 k/v0 at v0, ideal gas k/v as v → ∞.
+   - **f_T:** C_v = 3k per atom at all densities. Limitation: the vapour heat capacity is 3k instead of 3k/2. This changes the vapour temperature, not the mass partition; after handoff PLUTO uses its own LTE tables with the transferred energy.
+   - **f_m:** latent heat L_f added as a density-independent enthalpy ramp across solidus–liquidus. It carries no pressure; the melting volume change is neglected (limitation).
+2. **Electrons:** C_e, G, κ_e from the TTM tables (A1). Per-volume quantities scale with ρ/ρ0 (constant per atom). Electron pressure p_e = (2/3) ρ ∫_{T_l}^{T_e} c_e dT (free-electron Grüneisen 2/3, form choice F).
+   - **κ_e beyond the table (T_l > 2500 K):** κ_e(T_e, T_l) = κ_e(T_e, 2500 K) · 2500 K / T_l (electron–phonon scattering ∝ T_l). Above T_e = 49,960 K the table's last value is held.
+3. **Phase change in the hydro (single criterion, also the spall criterion of §2):**
+   - A cell evolves on the single-phase EOS, including metastable and tensile states, while (∂p/∂v)_T < 0.
+   - A cell that reaches the spinodal ((∂p/∂v)_T ≥ 0) is **fragmented**: irreversibly switched to the equilibrium two-phase (Maxwell) state at its (v, e). Below the temperature where the spinodal pressure is negative this is spallation; above it, phase explosion.
+   - Supercritical cells (T > T_c) are single-phase. At handoff they count as vapour if ρ < ρ_c and as condensed otherwise (extension of the binodal-quality rule, which is undefined above T_c).
+4. **Recession front and removal:** the ablation depth is the initial (cold-target) depth of the bottom of the deepest cell that is fragmented at t_h and still two-phase (v > v_liquid(T)). Everything above it is removed. F_th(1) = the lowest peak fluence with depth ≥ 1 nm.
+5. **Optics, staged:**
+   - **v1:** cold optical constants at the run's wavelength (A = 1 − R, Beer–Lambert depth λ/(4πk)), fixed in time.
+   - **v2 (PREREG model):** evolving Drude response. Its formulas are declared in a later amendment before it runs.
+   - G1 results from v1 are labelled "preliminary (v1 optics)" and **do not count as the G1 verdict**. Only v2 gives the verdict.
+   - At 1064 nm (R1, R2) the 1030 nm constants (n 3.50, k 3.99) are used, with their registered spread.
+6. **Boundary and numerics:** free surface at p = 101,325 Pa (the air is not modelled during the source phase). Lagrangian grid of 1 nm at the surface, growing geometrically to ≥ 6 µm depth; quadratic + linear artificial viscosity; implicit electron conduction. Convergence is checked at 0.5 nm. Pulse 10 ps FWHM Gaussian centred at t = 0, start at −30 ps.
+7. **G1 at R1/R2 conditions:** 1D run at the peak-fluence ring (1064 nm, 10 ps; w0 = 11 µm enters only through the fluence). Pass rules as in docs/G1_literature_psTi.md (R1 threshold 0.17–0.31 J/cm², R1 depth 27–60 nm at 1 J/cm², R2 four points ≤ 3 J/cm² within ×1.5).
