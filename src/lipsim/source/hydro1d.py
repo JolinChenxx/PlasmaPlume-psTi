@@ -134,6 +134,10 @@ class Target1D:
         eos.diag["T_floor_hits"] += int(np.sum((~self.frag) & (eth < eos.cv_atom / eos.m)))
         self.diag_e_floor = getattr(self, "diag_e_floor", 0) + int(np.sum(self.ee < self._eps_1K))
         newfrag = (~self.frag) & eos.inside_spinodal(self.rho, T)
+        if newfrag.any():
+            if not hasattr(self, "t_frag"):
+                self.t_frag = np.full(self.N, np.nan)
+            self.t_frag[newfrag] = self.t
         self.frag |= newfrag
         two = np.zeros(self.N, bool)
         x = np.zeros(self.N)
@@ -184,7 +188,8 @@ class Target1D:
         if abs(self.t) < 3 * cfg.tau_fwhm:
             dt = min(dt, cfg.dt_pulse)
         dt = min(dt, 1.2 * self.dt, cfg.t_end - self.t)
-        dt = max(dt, 1e-18)
+        if dt < 1e-17:
+            raise FloatingPointError(f"time step collapsed to {dt:.2e} s at t={self.t:.3e} (review #2 item 5)")
         self.dt = dt
         # ---- hydro
         pe = mat.p_e(self.Te, self.Tl, self.rho)
