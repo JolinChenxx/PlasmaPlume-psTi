@@ -7,13 +7,14 @@ Per step (operator split):
 1. hydro: staggered leapfrog. Node velocities from total pressure p_l + p_e + q; the PdV work goes to the lattice
    (p_l + q) and to the electrons (p_e). Free surface at p_amb; bottom node fixed (rigid, far below).
 2. electrons: implicit electron conduction + electron-lattice coupling (lattice temperature eliminated per cell),
-   laser deposited into the electrons by Beer-Lambert in the mass coordinate (A2 §5, v1: cold optics fixed in time).
+   laser deposited into the electrons: v1 Beer-Lambert in the mass coordinate with cold optics (A2 §5), or v2 evolving
+   Drude response + transfer matrix (A3, lipsim.source.optics).
    Energies are updated from the solved fluxes, so the step conserves energy exactly; T_e is recovered from eps_e.
 3. EOS: single-phase cells are tested against the spinodal; a cell that reaches it is fragmented irreversibly and is
    evaluated with the Maxwell two-phase EOS from then on (A2 §3).
 
-Removal (A2 §4): depth = initial depth of the bottom of the deepest cell that is, at t_h, (fragmented and two-phase), or
-gas (v >= v_g(T)), or supercritical with rho < rho_c.
+Removal (A2 §4, A2.1): depth = initial depth of the bottom of the deepest cell that is, at t_h, fragmented and two-phase,
+or on the vapour side of the critical density (rho < rho_c).
 """
 from __future__ import annotations
 
