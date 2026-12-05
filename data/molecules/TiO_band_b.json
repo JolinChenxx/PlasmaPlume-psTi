@@ -1,0 +1,19 @@
+{
+ "molecule": "TiO",
+ "dataset": "48Ti-16O__Toto",
+ "n_transitions_total": 58982801,
+ "n_in_band": 5931259,
+ "nu_window_cm": [
+  18500.0,
+  21050.0
+ ],
+ "sha256": {
+  "48Ti-16O__Toto.states.bz2": "7d54bf8d3ba2fb1a1f7a5d5f25b9335f0ee381625a873813e6a4ca1979734067",
+  "48Ti-16O__Toto.trans.bz2": "50bca5adc8ddac1c2981b6eaa939dc95945c40bbdc5e4da32d4ebb2d2f61bec7",
+  "48Ti-16O__Toto.pf": "38c80b7adaed26bce40f6c31f52280305626c1ea021028474f48b23d08ab9c30"
+ },
+ "units": {
+  "emis": "W sr^-1 nm^-1 per molecule (thin)",
+  "sigma": "m^2 per molecule, bin-averaged, incl. stimulated emission"
+ }
+}

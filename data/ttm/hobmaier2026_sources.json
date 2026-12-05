@@ -1,0 +1,12 @@
+{
+ "source": "Hobmaier et al., Phys. Rev. Mater. 10, 105002 (2026), doi:10.1103/6sn3-ltl4; data: Zenodo doi:10.5281/zenodo.23043355 (CC BY 4.0), downloaded 2026-12-05 with the user approval",
+ "sha256": {
+  "04_TTM_material_parameters/Ti_elphcoupling.txt": "8cb906179909d202b0c1d9d9b5a0263c8cb204fa4ea782d5b468a5a700ed54ae",
+  "04_TTM_material_parameters/Ti_el_heatcap.txt": "fe731f1bbbb0134636272e9d70445885a3bdd1dcc923a1e63c5fbfb9d123b9e4",
+  "03_electronic_thermal_conductivity/kappa_e_map_aTi.dat": "83ab7c1896352e28e90ded5b77e36edfc58f9676c8441eebe8ca6ddfa7b5e8bb",
+  "04_TTM_material_parameters/TiAlV_elphcoupling.txt": "d9cb515bf22792d56eccf8d884d9cf9f61ef71ac76eb1d1747a1b3b5a4fccf8d",
+  "04_TTM_material_parameters/TiAlV_el_heatcap.txt": "9ff69009b996a4b150a4003617e5531d2690573020ab5fd27eba5f7295f07ffb",
+  "03_electronic_thermal_conductivity/kappa_e_map_aTiAlV.dat": "07bb78b960d0dd9d28299648555500a76b372d8032a744b9e5594ae4fe4b4c90",
+  "Data.zip": "278414f6cd0fbcec125de7c9ff38ddc28d3834cee140b29d3937da061239adcf"
+ }
+}

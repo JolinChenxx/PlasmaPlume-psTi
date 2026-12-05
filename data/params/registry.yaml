@@ -1,0 +1,186 @@
+# Parameter register (PLAN v2 §1.1). Every number that enters the physical model must be registered here.
+# Fields: value, unit, grade (A/B/C/D/E/F/N; X forbidden), source, uncertainty (range or relative),
+#         date (registration date), verified (whether checked against the original source), note (optional)
+# Grades: A physical constants | B atomic/molecular data | C material/transport properties | D experimental conditions stated in the paper
+#       | E independent measurements / author-supplied | F declared choice of closure form | N numerical parameter (decided by convergence only)
+# Changing any entry after PREREG is frozen requires an entry in the PREREG deviation log (PLAN §1.5).
+
+# ---------------------------------------------------------------- A: physical constants (CODATA 2018)
+k_B:      {value: 1.380649e-23,     unit: J/K,   grade: A, source: "CODATA 2018 (exact)", uncertainty: 0, date: 2026-11-15, verified: true}
+h:        {value: 6.62607015e-34,   unit: J s,   grade: A, source: "CODATA 2018 (exact)", uncertainty: 0, date: 2026-11-15, verified: true}
+c:        {value: 299792458.0,      unit: m/s,   grade: A, source: "CODATA 2018 (exact)", uncertainty: 0, date: 2026-11-15, verified: true}
+e:        {value: 1.602176634e-19,  unit: C,     grade: A, source: "CODATA 2018 (exact)", uncertainty: 0, date: 2026-11-15, verified: true}
+m_e:      {value: 9.1093837015e-31, unit: kg,    grade: A, source: "CODATA 2018", uncertainty: 3.0e-10, date: 2026-11-15, verified: true}
+amu:      {value: 1.66053906660e-27, unit: kg,   grade: A, source: "CODATA 2018", uncertainty: 3.0e-10, date: 2026-11-15, verified: true}
+eps0:     {value: 8.8541878128e-12, unit: F/m,   grade: A, source: "CODATA 2018", uncertainty: 1.5e-10, date: 2026-11-15, verified: true}
+sigma_SB: {value: 5.670374419e-8,   unit: W/(m2 K4), grade: A, source: "CODATA 2018 (derived from exact constants)", uncertainty: 0, date: 2026-11-15, verified: true}
+
+# ---------------------------------------------------------------- B: atomic data (to be checked one by one against NIST ASD in M1.1)
+A_Cu:     {value: 63.546, unit: g/mol, grade: B, source: "IUPAC standard atomic weight of Cu", uncertainty: 0.003, date: 2026-11-15, verified: false,
+           note: "M1.1: check against the CIAAW table"}
+IP_Cu_I:  {value: 7.72638, unit: eV, grade: B, source: "NIST ASD ionization energies, Cu I", uncertainty: 1.0e-5, date: 2026-11-15, verified: true}
+IP_Cu_II: {value: 20.29239, unit: eV, grade: B, source: "NIST ASD ionization energies, Cu II", uncertainty: 1.0e-4, date: 2026-11-15, verified: true}
+IP_Cu_III: {value: 36.841, unit: eV, grade: B, source: "NIST ASD ionization energies, Cu III", uncertainty: 0.01, date: 2026-11-15, verified: true}
+IP_Cu_IV: {value: 57.38, unit: eV, grade: B, source: "NIST ASD ionization energies, Cu IV", uncertainty: 0.1, date: 2026-11-15, verified: true}
+# Cu/N/O/Ar levels, ionization energies and line tables: NIST ASD, downloaded by T007 (2026-11-15). Registered as a whole by the manifest hash;
+# per-file SHA256 values are in data/atomic/nist/manifest.json.
+nist_asd_tables: {value: "data/atomic/nist/manifest.json", unit: "-", grade: B, source: "NIST Atomic Spectra Database (physics.nist.gov/asd), retrieved 2026-11-15 by T007", uncertainty: "per-line accuracy codes in tables", date: 2026-11-15, verified: true,
+           manifest_sha256: "3e+737c44327874fafd1df0e+2ad16034aa021164e+447c134ee626a27c20c644bd", note: "Cu I has Aki for only 37/1003 lines, Cu II 554/2557, Cu III none; the full-spectrum NEC needs a more complete line list (M1)"}
+
+atomic_weights_air: {value: {N: 14.007, O: 15.999, Ar: 39.948}, unit: g/mol, grade: B, source: "IUPAC/CIAAW standard atomic weights (conventional values)", uncertainty: 0.001, date: 2026-11-15, verified: false}
+
+# ---------------------------------------------------------------- B: diatomic molecular constants (RRHO + low electronic states)
+# Source: Huber & Herzberg, Constants of Diatomic Molecules (1979), as tabulated in the NIST Chemistry WebBook.
+# Values entered from memory: verified=false until T014 (Codex fetches the WebBook) checks them.
+mol_N2: {value: {D0_eV: 9.7594, we_cm: 2358.57, Be_cm: 1.99824, sigma: 2, elec: [[0.0, 1]]}, unit: "eV, cm-1", grade: B,
+         source: "Huber & Herzberg 1979 / NIST WebBook (N2 X1Sigma_g+; D0 = 941.64 kJ/mol)", uncertainty: "D0 ±0.001 eV", date: 2026-11-15, verified: false}
+mol_O2: {value: {D0_eV: 5.1156, we_cm: 1580.19, Be_cm: 1.44563, sigma: 2, elec: [[0.0, 3], [0.98169, 2], [1.63597, 1]]}, unit: "eV, cm-1", grade: B,
+         source: "Huber & Herzberg 1979 / NIST WebBook (O2 X3Sigma_g-, a1Delta_g, b1Sigma_g+)", uncertainty: "D0 ±0.001 eV", date: 2026-11-15, verified: false}
+mol_NO: {value: {D0_eV: 6.4968, we_cm: 1904.20, Be_cm: 1.67195, sigma: 1, elec: [[0.0, 2], [0.014856, 2]]}, unit: "eV, cm-1", grade: B,
+         source: "Huber & Herzberg 1979 / NIST WebBook (NO X2Pi_1/2, X2Pi_3/2 at 119.82 cm-1)", uncertainty: "D0 ±0.002 eV", date: 2026-11-15, verified: false}
+
+# ---------------------------------------------------------------- C/F: ambient air composition
+air_mole_fractions: {value: {N2: 0.78084, O2: 0.20946, Ar: 0.00934}, unit: "mole fraction (dry air, CO2 and trace gases neglected; renormalised in code)", grade: C,
+         source: "US Standard Atmosphere 1976, dry-air composition", uncertainty: "1e-4", date: 2026-11-15, verified: false}
+
+# ---------------------------------------------------------------- C: material and transport properties (M1.1, filled from reviews/handbooks)
+# Placeholder: an empty section means "not yet registered", and the model may not use these quantities.
+
+# ---------------------------------------------------------------- C: Cu thermophysical properties (target model W4)
+# Entered from memory of standard references; verified=false until checked against the original (T014 / user-supplied PDFs, PLAN v3 §15-6).
+cu_T_melt:   {value: 1357.77, unit: K, grade: C, source: "ITS-90 fixed point (Cu freezing point)", uncertainty: 0.1, date: 2026-11-15, verified: true}
+cu_T_boil:   {value: 2835.0, unit: K, grade: C, source: "CRC Handbook of Chemistry and Physics (normal boiling point)", uncertainty: 10, date: 2026-11-15, verified: false}
+cu_L_melt:   {value: 2.05e+5, unit: J/kg, grade: C, source: "CRC Handbook (13.26 kJ/mol)", uncertainty: "±3%", date: 2026-11-15, verified: false}
+cu_L_vap:    {value: 4.73e+6, unit: J/kg, grade: C, source: "CRC Handbook (300.4 kJ/mol at T_boil)", uncertainty: "±3%", date: 2026-11-15, verified: false}
+cu_rho_solid: {value: 8960.0, unit: kg/m3, grade: C, source: "CRC Handbook (293 K)", uncertainty: "±0.5%", date: 2026-11-15, verified: false}
+cu_rho_liquid: {value: 8000.0, unit: kg/m3, grade: C, source: "Mills, Recommended values of thermophysical properties for selected commercial alloys (2002), Cu at T_m (≈7990)", uncertainty: "±2%", date: 2026-11-15, verified: false}
+cu_surface_tension_liquid: {value: 1.30, unit: N/m, grade: C, source: "liquid Cu near T_m, recommended ~1.30 N/m (Mills & Su, Int. Mater. Rev. 51 (2006) 329; levitation data of Brillo & Egry 1.29-1.35)", uncertainty: "about 5% at T_m; falls with T (~ -0.2 mN/m/K)", date: 2026-12-01, verified: false}
+cu_cp_solid: {value: {T: [300, 600, 900, 1200, 1357], cp: [385, 407, 427, 451, 470]}, unit: J/(kg K), grade: C, source: "NIST-JANAF / Mills 2002 (piecewise-linear table)", uncertainty: "±3%", date: 2026-11-15, verified: false}
+cu_cp_liquid: {value: 495.0, unit: J/(kg K), grade: C, source: "NIST-JANAF (32.8 J/mol/K)", uncertainty: "±5%", date: 2026-11-15, verified: false}
+cu_k_solid:  {value: {T: [300, 600, 900, 1200, 1357], k: [398, 379, 360, 341, 330]}, unit: W/(m K), grade: C, source: "Ho, Powell & Liley, J. Phys. Chem. Ref. Data 1 (1972) recommended values", uncertainty: "±5%", date: 2026-11-15, verified: false}
+cu_k_liquid: {value: {T: [1357, 2000, 3000], k: [165, 180, 200]}, unit: W/(m K), grade: C, source: "Mills 2002 / Wiedemann–Franz from Matula 1979 resistivity", uncertainty: "±15%", date: 2026-11-15, verified: false}
+cu_resistivity: {value: {T: [293, 600, 900, 1200, 1357, 1357.01, 2000], rho_e: [1.68e-8, 3.9e-8, 6.0e-8, 8.4e-8, 9.9e-8, 2.10e-7, 2.67e-7]}, unit: ohm m, grade: C,
+             source: "Matula, J. Phys. Chem. Ref. Data 8, 1147 (1979) recommended values (liquid extrapolated linearly)", uncertainty: "±5% solid, ±10% liquid", date: 2026-11-15, verified: false}
+cu_A1064_RT: {value: 0.021, unit: "1", grade: C, source: "Normal-incidence absorptance from Cu optical constants at 1064 nm (Johnson & Christy 1972: n≈0.27, k≈7.0)", uncertainty: [0.015, 0.05], date: 2026-11-15, verified: false,
+             note: "polished surface; surface roughness/oxide raise A (sensitivity range)"}
+cu_free_electron_density: {value: 8.47e+28, unit: m-3, grade: C, source: "Kittel, Introduction to Solid State Physics (1 conduction electron per atom)", uncertainty: "±2%", date: 2026-11-15, verified: true}
+cu_T_crit:   {value: 7800.0, unit: K, grade: C, source: "Estimated critical temperature of Cu (literature estimates 5000–8500 K; e.g. Hess 1998)", uncertainty: [5000, 8500], date: 2026-11-15, verified: false}
+phase_explosion_model: {value: "energy-limited explosive boiling: the enthalpy flux that would raise T_s above f_Tcap*T_c vaporises m_pe = q_over/L_v at T_cap (Knight state at T_cap); droplet fraction neglected (vapour upper bound)", unit: "-", grade: F,
+             source: "Miotello & Kelly 1999 (phase explosion near 0.9 T_c); energy conservation of the over-cap flux that v0 discarded", uncertainty: "vapour fraction of the ejecta 0-1 (droplets not modelled): bracketed by pe off/on", date: 2026-11-19, verified: false, status: "withdrawn 2026-11-20: violates the choked Knight flux (STATE 2026-11-20 03:00)"}
+cu_removal_efficiency: {value: 2.0e-12, unit: m3/J, grade: C, source: "Semerok et al., SPIE 4423 (2001) p.155: Cu ablation efficiency 2000 um^3/mJ, 532 nm, 6 ns, single shot (DATA_NOTES)", uncertainty: "order of magnitude: wavelength, pulse length and spot differ from this experiment; used only as the upper bound of the v1j droplet test", date: 2026-11-24, verified: false}
+droplet_bound_model: {value: "v1j upper bound: condensed ejecta mass = removal - vapour; it evaporates instantly into the Cu core (Y > 0.5) over the pulse FWHM, arrives at rest with e_vap(T_cap) - L_v. The lower bound is no droplets (v1i).", unit: "-", grade: F, source: "PREREG 2026-11-24 (user choice 1, 2026-11-24)", uncertainty: "bracket: none vs all evaporated", date: 2026-11-24, verified: false}
+f_Tcap:      {value: 0.9, unit: "1", grade: F, source: "PLAN v3 §3.2: surface temperature capped at 0.9 T_c (phase-explosion onset, Miotello & Kelly 1999)", uncertainty: scenario, date: 2026-11-15, verified: true}
+knight_M1:   {value: {Tv_over_Ts: 0.669, rhov_over_rhos: 0.308}, unit: "1", grade: F, source: "Knight, AIAA J. 17, 519 (1979), sonic (M=1) Knudsen layer for monatomic vapour (gamma=5/3)", uncertainty: "model form", date: 2026-11-15, verified: false}
+
+# ---------------------------------------------------------------- F/C: optics model choices (W2)
+gaunt_ff:    {value: 1.0, unit: "1", grade: F, source: "Kramers approximation (Zel'dovich & Raizer, Physics of Shock Waves, ch. V); thermally averaged Gaunt factor ~1-1.5 in this regime", uncertainty: [1.0, 1.5], date: 2026-11-15, verified: true}
+unsold_bf:   {value: "kappa_ff+bf = K n_e n_i (exp(h nu/kT) - 1)", unit: "-", grade: F, source: "Kramers-Unsold quasi-hydrogenic photoionisation of excited levels (Zel'dovich & Raizer ch. V; Raizer, Laser-Induced Discharge Phenomena)", uncertainty: "factor ~2 (model form)", date: 2026-11-15, verified: true}
+sigma_en_Cu: {value: 1.0e-19, unit: m2, grade: C, source: "electron momentum-transfer cross-section of Cu atoms, order of magnitude (to be checked; e.g. Itikawa compilations)", uncertainty: [3.0e-20, 3.0e-19], date: 2026-11-15, verified: false}
+lotz_a_cu:   {value: 4.5e-18, unit: "m2 eV2", grade: B, source: "Lotz, Z. Phys. 206, 205 (1967) / 216, 241 (1968): semi-empirical a = 4.5e-14 cm^2 eV^2 for outer s/p shells; Cu 4s, q = 1, P = IP_Cu_I. Maxwellian rate closed form a q/P sqrt(8/(pi m_e kT)) E1(P/kT)", uncertainty: "factor ~1.5 near threshold (Lotz)", date: 2026-11-24, verified: true}
+cu_spatter_speed_high: {value: 344.0, unit: m/s, grade: B, source: "Chen et al. LPR 2025 main p.5 l.97-103 and SI p.13 l.11-12 (data/exp/paper/droplets_notes.md): rise speed of the molten-copper spatter top, pump-probe shadowgraphy (independent of the plume images), high fluence; height stable after 500 ns", uncertainty: "edge-height speed, no per-droplet distribution", date: 2026-11-24, verified: true}
+cu_spatter_speed_low: {value: 190.0, unit: m/s, grade: B, source: "Chen et al. LPR 2025 main p.5 l.17-18 and l.97-99: rise speed of the molten-copper spatter top, low fluence, pump-probe shadowgraphy", uncertainty: "approximately; edge-height speed", date: 2026-11-24, verified: true}
+cu_spatter_plateau_high: {value: 5.0e-7, unit: s, grade: B, source: "Chen et al. LPR 2025 main p.5 l.102-103: spatter height stable after 500 ns (high fluence)", uncertainty: "approximately", date: 2026-11-24, verified: true}
+rp_drop_over_jet: {value: 1.89, unit: "-", grade: B, source: "Rayleigh (1878) capillary instability of a liquid cylinder: fastest-growing wavelength 9.02 r_j, one drop per wavelength -> drop diameter 1.89 x jet diameter", uncertainty: "inviscid; satellite drops ignored", date: 2026-11-25, verified: true}
+droplet_size_model: {value: "v1r: launch radius a0 = (rp_drop_over_jet/2) x h_melt, h_melt = area-mean (over molten rings) of the maximum contiguous liquid depth of the target model of the same Picard iteration; the crown rim diameter is taken equal to the melt-layer thickness", unit: "-", grade: F, source: "PREREG 2026-11-25 (user decision 2026-11-25: droplet distribution from flight and evaporation time)", uncertainty: "rim thickness vs melt depth unknown (factor ~2); paper gives no in-flight droplet size; scanned with fixed radii 10/30/100 nm as sensitivity only", date: 2026-11-25, verified: false}
+droplet_size_scan_10n: {value: 10.0e-9, unit: m, grade: F, source: "PREREG 2026-11-25 v1r sensitivity scan (droplet_size_model uncertainty: fixed launch radii 10/30/100 nm)", uncertainty: "scan value, not a measurement or fit", date: 2026-11-25, verified: false}
+droplet_size_scan_30n: {value: 30.0e-9, unit: m, grade: F, source: "PREREG 2026-11-25 v1r sensitivity scan (droplet_size_model uncertainty: fixed launch radii 10/30/100 nm)", uncertainty: "scan value, not a measurement or fit", date: 2026-11-25, verified: false}
+droplet_size_scan_100n: {value: 100.0e-9, unit: m, grade: F, source: "PREREG 2026-11-25 v1r sensitivity scan (droplet_size_model uncertainty: fixed launch radii 10/30/100 nm)", uncertainty: "scan value, not a measurement or fit", date: 2026-11-25, verified: false}
+droplet_heat_model: {value: "v1r: 1/q = 1/q_FM + a/K; q_FM = (1/4) rho vbar_heavy [eps(T)-eps(T_b)], eps = e + p/(2 rho), accommodation 1; K = int_{T_b}^{T} kappa dT (Nu = 2, opt.bin kappa); droplet held at T_b, evaporated mass dm = Q dt / L_v carrying e_vap(T_cap) - L_v (as v1j/v1n); mixture energy-limited at T_b (v1n); drag-free flight at the measured spatter speed; radiation heating neglected", unit: "-", grade: F, source: "PREREG 2026-11-25; Fuchs-type series interpolation of free-molecular and continuum heat transfer", uncertainty: "accommodation <= 1 (upper bound); no convective Nu enhancement (Re ~ 1-10, factor <= 1.5); radiation absorbed by droplets estimated small", date: 2026-11-25, verified: false}
+cu_condensation_coeff: {value: 1.0, unit: "-", grade: D, source: "Marek & Straub, Int. J. Heat Mass Transfer 44 (2001) 39: evaporation/condensation coefficients of liquid metals measured close to 1 (clean surfaces); kinetic-theory upper bound", uncertainty: "0.1-1 reported for contaminated surfaces; 1 declared (upper bound)", date: 2026-11-25, verified: false}
+recondensation_model: {value: "v1s: net Hertz-Knudsen Cu mass flux into the target from the first gas cell, j = sigma [rho Y sqrt(kT/(2 pi m_Cu)) - p_sat(T_s) sqrt(m_Cu/(2 pi k T_s))], only when the Knight source is not evaporating; p_sat Clausius-Clapeyron (p_ambient, cu_T_boil, cu_L_vap) as the target model; removes e_Cu + p_Cu/(2 rho_Cu) + kinetic energy per kg; latent heat in the target not fed back (surface rise < 10 K estimated)", unit: "-", grade: F, source: "PREREG 2026-11-25 v1s; Hertz-Knudsen (kinetic theory)", uncertainty: "Schrage bulk-flow factor 2 not applied (strong condensation); sigma upper bound", date: 2026-11-25, verified: false}
+sigma_en_air: {value: 1.0e-19, unit: m2, grade: C, source: "electron momentum-transfer cross-section of N2/O2/N/O at ~1 eV, order of magnitude (Itikawa, J. Phys. Chem. Ref. Data 35 (2006) for N2)", uncertainty: [5.0e-20, 2.0e-19], date: 2026-11-15, verified: false}
+fb_over_ff:  {value: "P_fb = P_ff * chi_z / kT (hydrogenic recombination continuum, all levels)", unit: "-", grade: F, source: "Zel'dovich & Raizer ch. V (integrated Kramers-Unsold continuum)", uncertainty: "factor ~2", date: 2026-11-15, verified: true}
+nec_trap_rule: {value: "resonance lines (lower level = ground level of the ion) removed entirely", unit: "-", grade: F, source: "PLAN v3 §3.2: two parameter-free NEC limits (thin / resonance fully trapped)", uncertainty: scenario, date: 2026-11-15, verified: true}
+
+# ---------------------------------------------------------------- C/F: transport (v1, thermal conduction)
+kappa_e_model: {value: "kappa_e = 3.16 n_e k^2 T / (m_e (nu_ei + nu_en)); nu_ei NRL formulary, lnLambda NRL (T_e < 10 eV), floor 2", unit: "-", grade: F,
+             source: "Braginskii (1965) Z=1 coefficient 3.16; NRL Plasma Formulary (2019) collision rate and Coulomb logarithm", uncertainty: "factor ~1.5 (partially ionised Lorentz-gas transition)", date: 2026-11-17, verified: false}
+kappa_h_model: {value: "kappa_h = (75/64) k_B / d^2 * sqrt(k_B T / (pi m)) per species (hard spheres), mole-fraction mixing", unit: "-", grade: F,
+             source: "Chapman & Cowling, first Chapman-Enskog approximation for hard spheres", uncertainty: "factor ~1.5 (no reactive conductivity, no Lennard-Jones collision integrals)", date: 2026-11-17, verified: false}
+diff_cuair_model: {value: "J_Cu = -rho D grad(Y); D = 3/(8 n d12^2) sqrt(kT/(2 pi mu)), Cu (atoms+ions) vs air (mole-fraction mean), d12=(d_Cu+d_air)/2; energy flux (h_Cu - h_air) J_Cu with h_Cu - h_air = dh/dY at fixed p,T", unit: "-", grade: F,
+             source: "Chapman & Cowling, first Chapman-Enskog approximation for hard spheres (binary); Hirschfelder, Curtiss & Bird 1954 for the interdiffusion enthalpy flux", uncertainty: "factor ~2-3 (ions as hard spheres: no polarisation cross-section or ambipolar field; no thermal diffusion)", date: 2026-11-17, verified: false}
+diff_cuair_limiter: {value: "J = J_Fick / (1 + |J_Fick| / J_max), J_max = rho Y v_th / 4 on the upwind side, v_th = sqrt(8 k T / (pi m_Cu))", unit: "-", grade: F,
+             source: "one-way Maxwellian (free-streaming) flux bound; harmonic flux limiting as in saturated conduction (Cowie & McKee 1977 form, no free coefficient)", uncertainty: "form of the interpolation between Fick and free streaming (factor ~2 in the transition, Kn ~ 1)", date: 2026-11-18, verified: false}
+polarizability: {value: {Cu: 6.89e-30, N2: 1.74e-30, O2: 1.58e-30, NO: 1.70e-30, N: 1.10e-30, O: 0.80e-30, Ar: 1.64e-30}, unit: m3, grade: C,
+             source: "static dipole polarizability volumes (CRC Handbook 'Atomic and molecular polarizabilities'; Cu: Schwerdtfeger & Nagle 2018 table, 46.5 a.u.)", uncertainty: "±15%", date: 2026-11-18, verified: false}
+diff_cuair_model_v2: {value: "1/D = sum_ij x_i x_j / D_ij over Cu species i (all stages) and air species j; neutral-neutral hard sphere (diff_cuair_model); ion-neutral max(hard sphere, polarisation: D = kT/(mu n 1.105 k_L), k_L = 2 pi sqrt(alpha e^2 z^2/(4 pi eps0 mu))); ion-ion Coulomb, first Chapman-Enskog: D = 3 (4 pi eps0)^2 (kT)^(5/2) / (4 sqrt(2 pi mu) n Z_i^2 Z_j^2 e^4 lnLambda), lnLambda as kappa_e_model", unit: "-", grade: F,
+             source: "Chapman & Cowling; Langevin polarisation (McDaniel & Mason 1973, momentum-transfer factor 1.105); Spitzer/NRL Coulomb collisions", uncertainty: "factor ~2 (no ambipolar field, no thermal diffusion, Blanc-type mixture rule)", date: 2026-11-18, verified: false}
+stark_cu1_lines: {value: {wl_nm: [510.554, 515.324, 521.820], w_fwhm_pm: [17.0, 152.0, 180.0], ne_ref_m3: 1.0e+23}, unit: "pm FWHM at ne_ref", grade: B,
+             source: "Popov et al. 2019 (arXiv:1907.02920), Sect. 3.3 / Fig. 6: experimental FWHM (2w_e) scaled to N_e = 1e17 cm^-3 at a mean T of 6850 K (measured 5800-7700 K, 5e16-2.9e17 cm^-3); verified from the paper in T017a (docs/DATA_NOTES.md)",
+             uncertainty: "±0.7 / ±9 / ±30 pm (4% / 6% / 17%); T dependence not given (used at 9-25 kK: extrapolation, sensitivity); no ion-broadening parameter; hyperfine structure affects 510.55 nm", date: 2026-11-19, verified: true,
+             note: "Lorentzian width scaled linearly with ne. Lines not listed: Doppler only (declared)."}
+hs_diameter: {value: {Cu: 2.6e-10, N2: 3.7e-10, O2: 3.5e-10, NO: 3.5e-10, N: 3.0e-10, O: 2.9e-10, Ar: 3.4e-10}, unit: m, grade: C,
+             source: "Hard-sphere / Lennard-Jones sigma values (Hirschfelder, Curtiss & Bird 1954 tables; Cu: metallic diameter estimate)", uncertainty: "±15%", date: 2026-11-17, verified: false}
+
+# ---------------------------------------------------------------- D: experimental conditions stated in the paper
+E_pulse_high: {value: 0.4e-3,  unit: J,  grade: D, source: "SI Table 1 (high fluence)", uncertainty: unknown, date: 2026-11-15, verified: true,
+               note: "Whether this is the energy at the sample is asked in QUESTIONS_FOR_AUTHORS B7"}
+E_pulse_low:  {value: 0.32e-3, unit: J,  grade: D, source: "SI Table 1 (low fluence)", uncertainty: unknown, date: 2026-11-15, verified: true}
+tau_fwhm:     {value: 60.0e-9, unit: s,  grade: D, source: "SI Table 1, pulse duration 60 ns (FWHM assumed, see QUESTIONS B5)", uncertainty: unknown, date: 2026-11-15, verified: true}
+wavelength_laser: {value: 1064.0e-9, unit: m, grade: D, source: "SI Table 1", uncertainty: 0, date: 2026-11-15, verified: true}
+D_beam_high:  {value: 22.0e-6, unit: m,  grade: D, source: "SI Table 1 'beam waist radius' corrected to DIAMETER by the author (DECISIONS 2026-11-12); 1/e2 definition assumed (QUESTIONS B6)", uncertainty: unknown, date: 2026-11-15, verified: true}
+D_beam_low:   {value: 31.0e-6, unit: m,  grade: D, source: "as D_beam_high (low fluence)", uncertainty: unknown, date: 2026-11-15, verified: true}
+gate_width:   {value: 10.0e-9, unit: s,  grade: D, source: "SI S2: intensifier gating time minimum 10 ns used for plume images", uncertainty: 0, date: 2026-11-15, verified: true}
+NA_objective: {value: 0.4, unit: "1", grade: D, source: "SI S2: MY20X-824 M Plan Apo NIR 20x, NA 0.4", uncertainty: 0, date: 2026-11-15, verified: true}
+threshold_paper: {value: 27.0, unit: gray, grade: D, source: "SI S2 step 1 (luminance threshold 27)", uncertainty: 0, date: 2026-11-15, verified: true}
+target_purity: {value: 0.9999, unit: "1", grade: D, source: "Main text Experimental Section: C1100, 99.99% Cu", uncertainty: 0, date: 2026-11-15, verified: true}
+
+# ---------------------------------------------------------------- E: measurements from the paper's images (docs/DATA_NOTES.md)
+um_per_px_S4: {value: 10.72, unit: um/px, grade: E, source: "400 um scale bar on SI p.6 measured to sub-pixel (DATA_NOTES)", uncertainty: 0.15, date: 2026-11-15, verified: true}
+um_per_px_S3: {value: 9.24,  unit: um/px, grade: E, source: "400 um scale bar on SI p.5 measured to sub-pixel (DATA_NOTES)", uncertainty: 0.11, date: 2026-11-15, verified: true}
+
+# ---------------------------------------------------------------- F: declared choices (PLAN v2 §1.3; replaced if the authors provide E-grade information)
+p_ambient:    {value: 101325.0, unit: Pa, grade: F, source: "Paper: ablation in air; standard atmosphere assumed", uncertainty: "±2%", date: 2026-11-15, verified: true}
+T_ambient:    {value: 293.15, unit: K, grade: F, source: "Room temperature assumed", uncertainty: "±5 K", date: 2026-11-15, verified: true}
+t0_convention: {value: "t=0 at 10% of peak power on the pulse leading edge; frame label = gate start, gate [t, t+10 ns]", unit: "-", grade: F,
+               source: "PLAN v2 §1.3", uncertainty: "±30 ns", date: 2026-11-15, verified: true}
+t0_offset_shock: {value: 28.0, unit: ns, grade: E, source: "PREREG 2026-11-26 t0 alignment: log least squares of the high-fluence axial shock radius (main-text Fig. 3d, pump-probe, all 23 points) against the model shock track; identical for v1n (T026 it2) and v1rs (T031 it2); within the declared t0_convention uncertainty (±30 ns). Fixed for both fluences (same timing chain). Not fitted to plume images.", uncertainty: "±5 ns (fit), plus the ignition-physics difference", date: 2026-11-26, verified: false}
+pulse_shape_baseline: {value: gaussian, unit: "-", grade: F, source: "PLAN v2 §1.3; scenario: MOPA waveform from the laser datasheet", uncertainty: scenario, date: 2026-11-15, verified: true}
+M2_beam:      {value: 1.5, unit: "1", grade: F, source: "PLAN v2 §1.3 baseline (to be replaced by the IPG YLPN datasheet nominal value)", uncertainty: [1.2, 2.0], date: 2026-11-15, verified: false}
+filter_scenarios_nm: {value: {a: [515, 5], b: [510, 12], c: [500, 20]}, unit: "nm [centre, half-width]", grade: F,
+               source: "PLAN v2 §1.3: three parallel scenarios, all containing 515 nm (SI: filter shared with the 515 nm probe)", uncertainty: scenario, date: 2026-11-15, verified: true}
+defocus_um_scenarios: {value: {baseline: 250, low: 0, high: 500}, unit: um, grade: F,
+               source: "PLAN v2 §1.3: SI says focus on the camera-side front edge; 0.5 mm wide end face, spot centred", uncertainty: scenario, date: 2026-11-15, verified: true}
+t_ref_norm:   {value: 300.0e-9, unit: s, grade: F, source: "PLAN v2 §1.3/§8.4: earliest time at which the experimental frames are no longer clipped", uncertainty: 0, date: 2026-11-15, verified: true}
+
+# T065: declared sensitivity scenarios, not measured ionisation factors.
+preion_bracket_k3: {value: 3, unit: "1", grade: F, source: "docs/PREREG_v0.md, Pre-ionisation bracket (v1y, T065), 2026-12-03; fixed scenario, not fitted", uncertainty: scenario, date: 2026-12-03, verified: true}
+preion_bracket_k10: {value: 10, unit: "1", grade: F, source: "docs/PREREG_v0.md, Pre-ionisation bracket (v1y, T065), 2026-12-03; fixed scenario, not fitted", uncertainty: scenario, date: 2026-12-03, verified: true}
+
+# ================================================================ ps-Ti6Al4V sub-project (docs/review_ps_ti.md, docs/PREREG_psTi.md), registered 2026-12-05
+# All names carry the prefix psTi_. Values marked verified: false come from abstracts, secondary summaries or memory and must be
+# checked against the original before P1 uses them (docs/G1_literature_psTi.md lists the open checks).
+
+# ---------------------------------------------------------------- D: laser conditions (Table 1 supplied by the user; supervisor's note on w0)
+psTi_lambda:   {value: 1030.0e-9, unit: m, grade: D, source: "Experiment Table 1 (user, 2026-12-05)", uncertainty: 0, date: 2026-12-05, verified: true}
+psTi_tau_fwhm: {value: 10.0e-12, unit: s, grade: D, source: "Experiment Table 1; user confirmed 10 ps (not fs), 2026-12-05", uncertainty: "not stated", date: 2026-12-05, verified: true}
+psTi_rep_rate: {value: 1000.0, unit: Hz, grade: D, source: "Experiment Table 1", uncertainty: 0, date: 2026-12-05, verified: true}
+psTi_powers_mW: {value: [5, 10, 15, 20, 30, 40], unit: mW, grade: D, source: "Experiment Table 1; E = P / rep_rate", uncertainty: "not stated", date: 2026-12-05, verified: true}
+psTi_w0_bracket: {value: [27.0e-6, 31.0e-6, 32.0e-6], unit: m, grade: D, source: "Table 1 gives 31 um (1/e^2 radius); supervisor: ~30 um, uncertain 27-32 um. One locked bracket for every (P, n); 31 um reference (PREREG_psTi §1)", uncertainty: bracket, date: 2026-12-05, verified: true,
+                 note: "Table 1 fluences 0.33-2.64 J/cm^2 equal the PEAK fluence 2E/(pi w0^2) at w0 = 31 um (checked: 5 mW -> 0.331, 40 mW -> 2.65)"}
+psTi_fluence_convention: {value: "peak, F0 = 2E/(pi w0^2)", unit: "-", grade: D, source: "Inferred from Table 1 numbers (see psTi_w0_bracket note)", uncertainty: 0, date: 2026-12-05, verified: true}
+psTi_ambient: {value: {gas: air, p_Pa: 101325.0, T_K: 293.15}, unit: "-", grade: D, source: "User, 2026-12-05: 1 atm air", uncertainty: "T ±5 K", date: 2026-12-05, verified: true}
+
+# ---------------------------------------------------------------- C: Ti6Al4V composition and basic properties
+psTi_composition_wt: {value: {Ti: 0.90, Al: 0.06, V: 0.04}, unit: "mass fraction", grade: C, source: "ASTM B348 / F136 Grade 5 nominal (Al 5.5-6.75, V 3.5-4.5 wt%)", uncertainty: "Al ±0.6, V ±0.5 wt%", date: 2026-12-05, verified: false}
+psTi_composition_at: {value: {Ti: 0.862, Al: 0.102, V: 0.036}, unit: "atom fraction", grade: C, source: "Converted from psTi_composition_wt with IUPAC atomic weights (Ti 47.867, Al 26.982, V 50.942)", uncertainty: "from wt%", date: 2026-12-05, verified: true}
+psTi_rho_solid_293: {value: 4430.0, unit: kg/m3, grade: C, source: "ASTM / handbook value for Ti-6Al-4V", uncertainty: "±0.5%", date: 2026-12-05, verified: false}
+psTi_melting: {value: {solidus_K: 1878, liquidus_K: 1923}, unit: K, grade: C, source: "Boivineau et al., Int. J. Thermophys. 27, 507 (2006), doi:10.1007/PL00021868 (values from memory)", uncertainty: "±20 K", date: 2026-12-05, verified: false,
+               note: "must be read from the paper before P1; Kerley SAND2003-3785 gives 1941 K for Ti"}
+
+# ---------------------------------------------------------------- C: optics at 1030 nm (cold)
+psTi_nk_1030: {value: {n: 3.50, k: 3.99}, unit: "1", grade: C, source: "k = 3.99 and R = 0.614 used by Hobmaier et al., Phys. Rev. Mater. 10, 105002 (2026) for Ti and Ti-6Al-4V (cites Johnson & Christy, PRB 9, 5056 (1974)); n back-computed from R and k", uncertainty: "n 3.35-3.6, k 3.4-4.0 across Ti data sets", date: 2026-12-05, verified: false,
+               note: "absorptance 1 - R = 0.386; optical depth lambda/(4 pi k) = 20.5 nm. Hot-state absorptance comes from the two-temperature Drude response (PREREG_psTi §2)"}
+
+# ---------------------------------------------------------------- C: two-temperature parameters
+psTi_ttm_hobmaier2026: {value: "data/ttm/hobmaier2026_TiAlV.npz (baseline), data/ttm/hobmaier2026_Ti.npz", unit: "SI (see data/ttm/README.md)", grade: C,
+               source: "Hobmaier et al., Phys. Rev. Mater. 10, 105002 (2026), doi:10.1103/6sn3-ltl4; Zenodo 10.5281/zenodo.23043355 (CC BY 4.0, md5 3d8efe4a8e51136f7865fcb301303a27, SHA-256 in data/ttm/hobmaier2026_sources.json)", uncertainty: "G for Ti ~1.5x below Lin 2008; kappa_e above T_l = 2100 K extrapolated by the authors, none above 2500 K", date: 2026-12-05, verified: true,
+               note: "Downloaded 2026-12-05 with the user's approval; data read only, code not run. C_e, G, kappa_e only; lattice side from our EOS. At 10 ps the published threshold sensitivity to G is -0.045 (C_l 0.74, d_opt 0.59)."}
+psTi_Tc_literature_spread: {value: [8980, 12000, 15500], unit: K, grade: C, source: "8980 K: Hobmaier 2026 TTM inputs (Ti); 12 kK: Levashov/Povarnitsyn; 15.5 kK: Kerley 2003", uncertainty: spread, date: 2026-12-05, verified: true,
+               note: "the EOS bracket stays {12, 15.5} kK (PREREG_psTi §2); 8980 K recorded as literature spread only"}
+psTi_ttm_lin2008: {value: "Lin, Zhigilei & Celli, PRB 77, 075133 (2008), Ti tables", unit: "-", grade: C, source: "PRB 77, 075133 (2008)", uncertainty: "G ~1.5x above Hobmaier 2026 for Ti", date: 2026-12-05, verified: false,
+               note: "elemental Ti; sensitivity member for G1 only (PREREG_psTi amendment A1)"}
+
+# ---------------------------------------------------------------- C: EOS sources
+psTi_eos_H: {value: {Tc_K: 15500, Pc_GPa: 0.7, rhoc_g_cc: 0.5, Tm_Ti_K: 1941}, unit: "-", grade: C, source: "Kerley, SAND2003-3785 (2003), data/eos/src (SHA-256 in data/eos/README.md)", uncertainty: "critical point predicted, not measured", date: 2026-12-05, verified: true}
+psTi_eos_L: {value: {Tc_K: 12000}, unit: K, grade: C, source: "Levashov & Khishchenko / Povarnitsyn wide-range EOS for Ti (review_ps_ti §1); exact reference and formulas to be fixed in P1", uncertainty: "±1.5 kK across literature", date: 2026-12-05, verified: false}

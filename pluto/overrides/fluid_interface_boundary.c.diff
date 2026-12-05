@@ -1,0 +1,30 @@
+--- /tmp/claude-0/-home-user-claude/ce8abfca-36f1-54f9-8ba5-d3e7edb31316/scratchpad/_pluto_src/PLUTO/Src/fluid_interface_boundary.c	2025-04-16 13:23:03.247546672 +0000
++++ pluto/lip/fluid_interface_boundary.c	2026-12-02 07:05:06.702704248 +0000
+@@ -37,7 +37,7 @@
+   if (b == NULL) b = ARRAY_1D(NMAX_POINT, char);
+   v  = stateC->v;
+   
+-  for (i = beg-1; i <= end+1; i++){
++  for (i = MAX(beg-ngh, 0); i <= MIN(end+ngh, NMAX_POINT-1); i++){   /* lipsim v1x4: the fill loops read b[] up to NGHOST away */
+     b[i] = (sweep->flag[i] & FLAG_INTERNAL_BOUNDARY);
+   }
+ 
+@@ -53,6 +53,7 @@
+       send = sbeg + ngh - 1;
+       send = MIN(send, npoints);
+       for (i1 = sbeg; i1 <= send; i1++){
++        if (!b[i1]) break;   /* lipsim v1x4: fill solid cells only (thin walls) */
+         NVAR_LOOP(nv) v[i1][nv] = v[2*sbeg-i1-1][nv];
+         v[i1][VXn] *= -1.0;
+       } 
+@@ -66,8 +67,9 @@
+     if (b[i] && !b[i+1]){   /* Solid (i) |  Fluid (i+1) */
+       sbeg = i;
+       send = sbeg - ngh + 1;
+-      send = MAX(sbeg, 0);
++      send = MAX(send, 0);   /* lipsim v1x4: upstream had MAX(sbeg, 0) */
+       for (i1 = sbeg; i1 >= send; i1--){
++        if (!b[i1]) break;   /* lipsim v1x4: fill solid cells only (thin walls) */
+         NVAR_LOOP(nv) v[i1][nv] = v[2*sbeg-i1+1][nv];
+         v[i1][VXn] *= -1.0;
+       } 

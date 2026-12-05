@@ -1,0 +1,19 @@
+{
+ "molecule": "AlO",
+ "dataset": "27Al-16O__ATP",
+ "n_transitions_total": 4945580,
+ "n_in_band": 410945,
+ "nu_window_cm": [
+  18500.0,
+  21050.0
+ ],
+ "sha256": {
+  "27Al-16O__ATP.states.bz2": "2af8bcbaeff9b7ad3ea386b961a19cdd2dfe4f19492b2b145bf776871dd8417d",
+  "27Al-16O__ATP.trans.bz2": "5b2fdf9c551ee493c4612f9ee1300c0a5a091903b73d4f2e6cf2b0d01abde2ac",
+  "27Al-16O__ATP.pf": "744af1888c501985e65db1e45d8034c22671079926d6d37a5804e6da703b5fb1"
+ },
+ "units": {
+  "emis": "W sr^-1 nm^-1 per molecule (thin)",
+  "sigma": "m^2 per molecule, bin-averaged, incl. stimulated emission"
+ }
+}

@@ -1,0 +1,11 @@
+# data/eos: equation-of-state references for Ti / Ti6Al4V (ps-Ti6Al4V sub-project)
+- **src/Kerley_SAND2003-3785_Ti_Ti6Al4V_EOS.pdf:** G. I. Kerley, "Equations of state for titanium and Ti6Al4V alloy", Sandia report SAND2003-3785 (2003).
+  - Downloaded 2026-12-05 (user approval in chat) from https://www.osti.gov/servlets/purl/918300 (OSTI 918300).
+  - SHA-256 `8e3a9bf199c6c7c56bfd7154d723a97076256756636a388835ff1f7d102a2d01`.
+- **Key numbers** (PANDA model; tables are CTH material 2970, not public):
+  - Ti melting 1941 K;
+  - Maxwell construction above the boiling point; a tensile (spall) region left below it;
+  - **predicted critical point (vapour / insulating liquid) 15,500 K, 0.7 GPa, 0.5 g/cc**;
+  - a "plasma phase transition" is predicted at 4690–5800 K and 1.7–2.7 g/cc; Kerley notes it is not demonstrated in any metal.
+- **Role:** the high-T_c anchor of the two-EOS bracket (review_ps_ti §1). The low anchor is Levashov & Khishchenko / Povarnitsyn, T_c ≈ 12 kK. The EOS itself is implemented in-house from published formulas.
+- **Also relevant, not downloaded:** Ti-6Al-4V broad-range multiphase EOS to 10 TPa and 1e5 K, Phys. Rev. B 107, 094101 (2023), OSTI 2008286.

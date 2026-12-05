@@ -1,0 +1,28 @@
+--- /tmp/claude-0/-home-user-claude/ce8abfca-36f1-54f9-8ba5-d3e7edb31316/scratchpad/_pluto_src/PLUTO/Src/States/plm_states.c	2024-08-22 09:09:36.000000000 +0000
++++ pluto/lip/plm_states.c	2026-12-02 07:04:59.594693555 +0000
+@@ -329,6 +329,25 @@
+ #endif
+ 
+ /* ----------------------------------------------
++   7b. lipsim v1x4: exact mirror states at every fluid|solid face, for walls of any thickness. The upstream
++       FluidInterfaceBoundary() fills NGHOST solid cells from one side and so corrupts walls thinner than that
++       (and the fluid behind them); with mirrored face states the Riemann flux carries no mass, tracer or energy.
++   ---------------------------------------------- */
++
++#if (INTERNAL_BOUNDARY == YES) && (INTERNAL_BOUNDARY_REFLECT == YES)
++  for (i = beg; i < end; i++){
++    int bL = (sweep->flag[i] & FLAG_INTERNAL_BOUNDARY) != 0, bR = (sweep->flag[i+1] & FLAG_INTERNAL_BOUNDARY) != 0;
++    if (!bL && bR){
++      NVAR_LOOP(nv) vm[i+1][nv] = vp[i][nv];
++      vm[i+1][VXn] *= -1.0;
++    }else if (bL && !bR){
++      NVAR_LOOP(nv) vp[i][nv] = vm[i+1][nv];
++      vp[i][VXn] *= -1.0;
++    }
++  }
++#endif
++
++/* ----------------------------------------------
+    8. Obtain L/R states in conservative variables
+    ---------------------------------------------- */
+ 
