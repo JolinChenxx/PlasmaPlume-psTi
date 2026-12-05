@@ -99,3 +99,8 @@ Reason: §2 left the EOS formulas, the spall/fragmentation criterion, the recess
    - At 1064 nm (R1, R2) the 1030 nm constants (n 3.50, k 3.99) are used, with their registered spread.
 6. **Boundary and numerics:** free surface at p = 101,325 Pa (the air is not modelled during the source phase). Lagrangian grid of 1 nm at the surface, growing geometrically to ≥ 6 µm depth; quadratic + linear artificial viscosity; implicit electron conduction. Convergence is checked at 0.5 nm. Pulse 10 ps FWHM Gaussian centred at t = 0, start at −30 ps.
 7. **G1 at R1/R2 conditions:** 1D run at the peak-fluence ring (1064 nm, 10 ps; w0 = 11 µm enters only through the fluence). Pass rules as in docs/G1_literature_psTi.md (R1 threshold 0.17–0.31 J/cm², R1 depth 27–60 nm at 1 J/cm², R2 four points ≤ 3 J/cm² within ×1.5).
+
+#### A2.1 (2026-12-05 20:05 UTC+8, clarification; first smoke run at 1 J/cm² seen, no G1 comparison made, no plume image viewed)
+- A2 §4 did not classify single-phase cells that went supercritical, expanded and cooled back below T_c into the **metastable vapour** region (ρ_g(T) < ρ < ρ_c, never crossing the spinodal from the liquid side).
+- They are on the vapour branch, so their binodal quality is 1. The removal mask is therefore: (fragmented and two-phase) **or** ρ < ρ_c.
+- In the smoke run these cells lay above the deepest fragmented cell, so the depth was unchanged (16.0 nm).
