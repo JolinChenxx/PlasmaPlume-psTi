@@ -98,12 +98,14 @@ class Release:
         return eos._root_v(T, P_1BAR, lo, max(1e3 * KB * T / P_1BAR, 10 * lo))
 
     def release(self, rho, e):
-        """Final 1-bar state of a cell with peak (rho, e): returns x_vap, T_final, h_peak - h_final [J/kg]."""
+        """Final 1-bar state of a cell with peak (rho, e): returns x_vap, T_final, e_peak - h_final [J/kg].
+        A5.1: the energy available for directed motion of a finite layer expanding against the ambient at 1 bar is
+        e_peak - e_final - p_amb v_final = e_peak - h_final (energy conservation; the peak flow work p v is internal)."""
         eos = self.eos
         v = eos.m / rho
         T0 = self.T_equil(v, e)
         S = self.s_tot(v, T0)
-        h0 = e + eos.p_vT(v, T0) * v / eos.m
+        h0 = e   # A5.1: e_peak (not h_peak)
         Tb, vl, vg = self.Tb, self.vl_b, self.vg_b
         Sl, Sg = self.s_tot(vl, Tb), self.s_tot(vg, Tb)
         if S <= Sl:   # ends as liquid at or below Tb: v at 1 bar on the liquid branch

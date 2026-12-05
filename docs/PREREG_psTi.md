@@ -153,3 +153,9 @@ No plume image has been viewed. The design was posted as docs/draft_A_source.md 
 5. **Labelling:**
    - every result says "semi-empirical source (A); G1 failed (first-principles removal ×0.3–0.5 of measured)";
    - the ratio m_A / m_first-principles is reported per ring.
+
+#### A5.1 (2026-12-06 01:25 UTC+8, before any A result was produced or compared)
+The directed-speed rule of A5 §3 is corrected from u = [2(h_peak − h_1bar)]^{1/2} (steady-flow Bernoulli) to **u = [2 f_u (e_peak − h_1bar)]^{1/2}**.
+- A finite layer expanding against the 1-bar ambient has kinetic energy e_peak − e_final − p_amb v_final = e_peak − h_final, by energy conservation.
+- The peak flow work p_peak v_peak (several GPa × v0, ~10% of the drop) is internal to the layer and must not be counted.
+- Found during the self-check while the first A build was running. That build was stopped and restarted; none of its output was used.
