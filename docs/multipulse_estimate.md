@@ -38,3 +38,11 @@ At n ≤ 10 the centre crater is only 0.3–1.0 µm deep (10–30 mW, all bracke
 - For LSFL (E ⊥ ripples, TM), A rises from 0.39 (flat) to 0.45–0.80 at 100 nm ripple depth and to 0.64–0.97 at 200 nm, depending on the period (0.7–1.0 µm). A_n/A_1 = 1.5–2.5 is therefore reached once the ripples are ~150–200 nm deep.
 - The n-dependence of the absorptance is set by the ripple-depth growth h(n). That growth is not modelled here and must come from SEM/AFM after n pulses.
 - With measured h(n) and Λ, the per-pulse removed mass m_n follows from this table and the incubation law without any free parameter.
+
+## Literature check of the absorptance bracket (03:50, 2026-12-06; context only, no model input)
+- No published measurement of Ti or Ti6Al4V absorptance, or of LIPSS ripple depth, against pulse number at ~1 µm was found in two searches.
+- Closest analogues (other metals and regimes, so grade D context and not registered as parameters):
+  - Vorobyev & Guo (fs, gold, calorimetric; US patents 8685185 / 10786874): absorptance 0.12 → 0.25–0.33 over the first ~1–10 shots, i.e. ×2–2.75, then roughly flat. This is consistent with the upper A7 bracket (A_sat/A1 = 2, n_L = 3–10).
+  - Wang et al., Metals 10:1237 (2020), 45# steel: +38% with high-quality LIPSS at the spot centre (×1.38, near the lower bracket); absorptance falls again once LIPSS melt at higher n.
+  - Stainless steel, fs (arXiv 2308.15562): AFM trench depth vs N is a usable method template for Ti6Al4V.
+- So the A7 brackets span the published analogues, and a measured Ti6Al4V reflectance or ripple depth vs n remains the only way to collapse them.
