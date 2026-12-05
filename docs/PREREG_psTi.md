@@ -137,3 +137,19 @@ Reason: A2 §5 staged the optics; v2 is the PREREG §2 model ("evolving dielectr
 1. The vapour electronic weight is u = (1 − y)², not 1 − y. The linear weight put a step of (kT_m/3) ln Q ≈ 0.16 eV per atom into e at T_m, a spurious second latent heat. The quadratic weight is continuous with zero slope at y = 1.
 2. The κ tail is extended to κ < 0 as A = a(1 + |κ|a)^{1/2}, a stiffened tail that still keeps E_coh and B0. Under A4 the critical temperature at κ = 0 is below 15.5 kK, so EOS-H cannot be anchored with κ ≥ 0. κ is still fixed by T_c alone.
 3. First A4 property evaluation (EOS-L): T_b = 3499 K (NASA 3635 K), ΔH_vap = 4.65 eV (4.24), ΔS_vap = 15.4 k (13.5), c_s(293 K) = 5.04 km/s. Critical prediction: ρ_c 1.46 g/cc, P_c 2.2 GPa, Z_c 0.66, against Kerley's 0.5 g/cc and 0.7 GPa. The vapour side improves while the critical region moves away from Kerley. Both are reported; nothing is tuned.
+
+### A5 (2026-12-06 01:00 UTC+8): source = semi-empirical option (c) of §3 ("A"), adopted on the user's instruction after G1 failed under A2 and under the post-G1 A4
+No plume image has been viewed. The design was posted as docs/draft_A_source.md (b911bb6); it is fixed here before any A run.
+1. **Removed mass per ring:** m(r) = ρ0 d(F(r)).
+   - d(F): piecewise-linear in ln F through (0.24 J/cm², 0) (R1 threshold) and the R2 points, made monotone by isotonic regression on the full R2 set (the scatter above 9 J/cm² is not used for the experiment's range).
+   - F(r) = F0 exp(−2r²/w0²), F0 = 2E/(π w0²), E = P / 1 kHz, w0 ∈ {27, 31, 32} µm, P ∈ {10, 30} mW.
+   - The 1064 nm d(F) is used at 1030 nm unchanged (stated limitation).
+2. **Peak state of each removed Lagrangian cell (z0 < d):** the first-principles 1D run (A2 member, v2 optics) at that ring's fluence. Each cell takes the state (ρ, e_lattice + e_electron) at the time of its maximum specific internal energy.
+3. **Isentropic release to 1 bar** on the same EOS member:
+   - the vapour fraction x is the lever rule where the isentrope meets the binodal (x = 1 if it passes above the critical point and stays gas);
+   - the directed speed is u = [2 (h_peak − h_1bar)]^{1/2}, the upper bound. The declared bracket is f_u ∈ {0.5, 1} of the enthalpy drop.
+   - The electrons are equilibrated into the lattice at the peak state (T_e = T_l, energy conserved).
+4. **Handoff:** per ring, vapour mass x·m with speed u → PLUTO gas; condensed mass (1 − x)·m → NP phase, with the §4 T_p brackets.
+5. **Labelling:**
+   - every result says "semi-empirical source (A); G1 failed (first-principles removal ×0.3–0.5 of measured)";
+   - the ratio m_A / m_first-principles is reported per ring.
