@@ -41,6 +41,24 @@ def _row(args):
     return out
 
 
+def repair_monotone(fields: dict, lt: np.ndarray) -> int:
+    """PLUTO inverts e(T) and p(T) at fixed (rho, Y): both must rise strictly with T. Filled failure points at the
+    cold end of the table can break this (np.interp clamps at the ends). Such nodes are replaced, from the top down,
+    by geometric extrapolation from the next two nodes. Returns the number of nodes changed (recorded in the manifest)."""
+    n = 0
+    for k in ("e", "p"):
+        v = fields[k]
+        for i in range(v.shape[0]):
+            for j in range(v.shape[2]):
+                col = v[i, :, j]
+                for t in range(len(col) - 3, -1, -1):
+                    if not col[t] < col[t + 1]:
+                        r = col[t + 1] / col[t + 2]
+                        col[t] = col[t + 1] * min(r, 0.999)
+                        n += 1
+    return n
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", type=Path, required=True)
@@ -77,6 +95,7 @@ def main(argv=None):
                         col[bad] = np.exp(np.interp(lt[bad], lt[good], np.log(col[good])))
                     else:
                         col[bad] = np.interp(lt[bad], lt[good], col[good])
+    nrep = repair_monotone(f, lt)
     axes = {"log10_rho": lr, "log10_T": lt, "Y_met": Y}
     a.out.mkdir(parents=True, exist_ok=True)
     write_bin(a.out / "eos.bin", axes, {k: f[k] for k in ("e", "p", "ne", "dchi_eV")})
@@ -84,7 +103,7 @@ def main(argv=None):
     repo = Path(__file__).resolve().parents[3]
     commit = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     man = {"config": cfg, "registry_sha256": params.registry_hash(), "code_commit": commit, "seconds": round(time.time() - t0, 1),
-           "failures": nfail, "e_min": float(np.nanmin(f["e"])), "files": {fn: _sha(a.out / fn) for fn in ("eos.bin", "species.bin")}}
+           "failures": nfail, "monotone_repairs": nrep, "e_min": float(np.nanmin(f["e"])), "files": {fn: _sha(a.out / fn) for fn in ("eos.bin", "species.bin")}}
     (a.out / "manifest.json").write_text(json.dumps(man, indent=1, default=str))
     print(json.dumps({k: man[k] for k in ("seconds", "failures", "e_min")}))
 
