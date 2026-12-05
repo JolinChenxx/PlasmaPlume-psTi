@@ -1,0 +1,41 @@
+{
+ "config": {
+  "numerics": {
+   "log10_rho": {
+    "min": -6.0,
+    "max": 3.0,
+    "n": 91
+   },
+   "log10_T": {
+    "min": 2.4,
+    "max": 5.3,
+    "n": 146
+   },
+   "Y_met": [
+    0.0,
+    0.001,
+    0.01,
+    0.03,
+    0.1,
+    0.2,
+    0.4,
+    0.6,
+    0.8,
+    0.95,
+    1.0
+   ]
+  }
+ },
+ "registry_sha256": "7abc53820ac2149c6bfd6781a623da773f7d35919589db3ec6ea221c3e24bd83",
+ "code_commit": "fabaa56f4f67107ddaa8e6439448c41237f7a1b8",
+ "seconds": 1984.8,
+ "failures": 967,
+ "monotone_repairs": 22,
+ "e_min": 179663.07918976498,
+ "files": {
+  "eos.bin": "59e77022a6842fb3e691160dcac6a638b2f81b40125c2ed25c87ad50fb8e212e",
+  "species.bin": "8d81c06c3c9f19ff3583b5355cfc6203ffda7a5dd4e55bf26f06673a644f5485",
+  "opt.bin": "8ab7f543473b2be1c82a5a2aaebb64743f1b6b36236b19d6bf5fac57360f99e4",
+  "pop.bin": "76a5759d1f61ab1601f8604b6050a454716f60b4f8eefb6ca87029cd2bc09623"
+ }
+}
