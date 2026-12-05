@@ -108,3 +108,32 @@ def test_two_phase_roundtrip(eos):
 def test_sound_speed_ambient(eos):
     cs = np.sqrt(eos.cs2_single(np.array([eos.inp.rho0]), np.array([293.15])))[0]
     assert 4500 < cs < 6500  # Ti6Al4V bulk sound speed ~5.1 km/s
+
+
+def test_maxwell_near_critical_and_cold(eos):
+    for T in [300.0, 0.999 * eos.Tc]:
+        ps, vl, vg = eos.maxwell(T)
+        assert vl < eos.vc < vg
+        assert ps > 0
+
+
+def test_binodal_table_interpolation_isobaric(eos):
+    # midpoints between table nodes: interpolated v_l, v_g give the interpolated p_sat on the vapour side within 3%
+    T = 0.5 * (eos.bin_T[1:] + eos.bin_T[:-1])[::25]
+    ps, vl, vg = eos.binodal(T)
+    pg = eos.p_vT(vg, T)
+    np.testing.assert_allclose(pg, ps, rtol=3e-2)
+
+
+def test_two_phase_diagnostics_clean(eos):
+    T = np.linspace(2000, 0.95 * eos.Tc, 20)
+    ps, vl, vg = eos.binodal(T)
+    x = np.linspace(0.05, 0.95, 20)
+    v = vl + x * (vg - vl)
+    e = ((1 - x) * eos.phi_c(vl) + x * eos.phi_c(vg)) / eos.m + eos.e_th(T)
+    before = dict(eos.diag)
+    T2, p2, x2, two = eos.two_phase(eos.m / v, e)
+    assert two.all()
+    assert eos.diag["two_phase_multiroot"] == before["two_phase_multiroot"]
+    assert eos.diag["two_phase_max_rel_eres"] < 1e-3
+    np.testing.assert_allclose(T2, T, rtol=5e-3)

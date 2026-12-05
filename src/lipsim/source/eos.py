@@ -55,6 +55,7 @@ class EOSInputs:
 class LatticeEOS:
     def __init__(self, inp: EOSInputs, kappa: float | None = None, q: float | None = None, n_T: int = 500):
         self.inp = inp
+        self.diag = {"two_phase_calls": 0, "two_phase_multiroot": 0, "two_phase_max_rel_eres": 0.0, "T_floor_hits": 0}
         self.m = inp.m
         self.v0 = inp.m / inp.rho0          # reference volume of the thermal term: the 293 K density
         self.T_ref = 293.15
@@ -193,35 +194,57 @@ class LatticeEOS:
                    xtol=1e-14, rtol=1e-14, maxiter=500)
         return self.v0 * np.exp(x)
 
+    def spinodal_volumes(self, T):
+        """Liquid and vapour spinodal volumes at T < Tc: the two roots of T_spin(v) = T on either side of v_c
+        (review #1, item 1: solved, not sampled)."""
+        if not T < self.Tc:
+            raise ValueError(f"no spinodal at T={T} >= Tc={self.Tc}")
+        xc = np.log(self.vc / self.v0)
+        f = lambda x: self.T_spin(self.v0 * np.exp(x)) - T
+        # liquid side: T_spin rises from -inf (convex cold curve) to Tc at xc
+        x = np.linspace(0.0, xc, 2001)
+        fx = f(x)
+        j = np.where((fx[:-1] < 0) & (fx[1:] >= 0))[0]
+        if len(j) == 0:
+            raise RuntimeError(f"liquid spinodal not bracketed at T={T}")
+        xl = brentq(f, x[j[-1]], x[j[-1] + 1], xtol=1e-14)
+        # vapour side: T_spin falls from Tc toward 0 as v -> inf
+        hi = xc + 1.0
+        while f(hi) > 0:
+            hi += 2.0
+            if hi > 200:
+                raise RuntimeError(f"vapour spinodal not bracketed at T={T}")
+        xg = brentq(f, xc, hi, xtol=1e-14)
+        return self.v0 * np.exp(xl), self.v0 * np.exp(xg)
+
     def maxwell(self, T):
         """Saturation pressure and coexisting volumes at T < Tc."""
-        V = self.v0 * np.exp(np.linspace(-0.05, np.log(1e4), 60000))
-        P = self.p_vT(V, T)
-        idx = np.where(np.diff(P) > 0)[0]
-        i1, i2 = idx[0], idx[-1] + 1
-        pmin, pmax = P[i1], P[i2]
+        vsl, vsg = self.spinodal_volumes(T)
+        pmin, pmax = float(self.p_vT(vsl, T)), float(self.p_vT(vsg, T))
+        vlo = self.v0 * 0.5
 
         def dg(lps):
             ps = np.exp(lps)
-            vl = self._root_v(T, ps, V[0], V[i1])
-            vg = self._root_v(T, ps, V[i2], max(V[-1], 50 * KB * T / ps))
+            vl = self._root_v(T, ps, vlo, vsl)
+            vg = self._root_v(T, ps, vsg, max(vsg * 10, 50 * KB * T / ps))
             gl = self.phi_c(vl) - KB * T * self.Phi(vl) + ps * vl
             gg = self.phi_c(vg) - KB * T * self.Phi(vg) + ps * vg
             return (gl - gg) / EV, vl, vg
 
-        lo = np.log(pmin * (1 + 1e-9)) if pmin > 0 else np.log(1e-300)
-        hi = np.log(pmax * (1 - 1e-9))
-        # bracket from above: dg(hi) < 0 (liquid favoured at high p); scan down
-        a = hi
-        b = hi
-        for _ in range(200):
-            b = a - 2.0
-            if b < lo:
-                b = lo
+        floor = np.log(1e-250)
+        lo = np.log(pmin * (1 + 1e-12)) if pmin > 0 else floor
+        hi = np.log(pmax * (1 - 1e-12))
+        if not dg(hi)[0] < 0:
+            raise RuntimeError(f"Maxwell: liquid not favoured at the vapour spinodal, T={T}")
+        a, b = hi, hi
+        while True:
+            b = max(a - 2.0, lo)
             if dg(b)[0] > 0:
                 break
+            if b <= lo:
+                raise RuntimeError(f"Maxwell: no sign change down to the search floor, T={T}")
             a = b
-        lps = brentq(lambda x: dg(x)[0], b, a, xtol=1e-12)
+        lps = brentq(lambda x: dg(x)[0], b, a, xtol=1e-13)
         _, vl, vg = dg(lps)
         return float(np.exp(lps)), float(vl), float(vg)
 
@@ -247,7 +270,9 @@ class LatticeEOS:
     # ------------------------------------------------------------------ hydro interface (per mass, SI)
     def single_phase(self, rho, e):
         v = self.m / rho
-        T = self.T_of_eth(e - self.phi_c(v) / self.m)
+        eth = e - self.phi_c(v) / self.m
+        self.diag["T_floor_hits"] += int(np.sum(eth < self.cv_atom / self.m * 1.0))  # review #1, item 6
+        T = self.T_of_eth(eth)
         p = self.p_vT(v, T)
         return T, p
 
@@ -278,13 +303,34 @@ class LatticeEOS:
         h = self.e_th(Tg) + phi_state / self.m - e[:, None]
         cross = (h[:, :-1] <= 0) & (h[:, 1:] > 0)
         has = cross.any(axis=1)
+        self.diag["two_phase_calls"] += len(v)
+        self.diag["two_phase_multiroot"] += int(np.sum(cross.sum(axis=1) > 1))
         k = np.argmax(cross, axis=1)
         rows = np.arange(len(v))
-        h0, h1 = h[rows, k], h[rows, k + 1]
-        w = np.where(has, -h0 / np.where(h1 - h0 != 0, h1 - h0, 1.0), 0.0)
-        t = self.bin_T[k] + w * (self.bin_T[k + 1] - self.bin_T[k])
+        # refine inside the bracketing table interval by bisection on the interpolated binodal (review #1, item 4)
+        a = self.bin_T[k].copy()
+        b = self.bin_T[k + 1].copy()
+
+        def hfun(t):
+            _, vl_, vg_ = self.binodal(t)
+            x_ = np.clip((v - vl_) / (vg_ - vl_), 0.0, 1.0)
+            ins = (v > vl_) & (v < vg_)
+            ph = np.where(ins, (1 - x_) * self.phi_c(vl_) + x_ * self.phi_c(vg_), self.phi_c(v))
+            return self.e_th(t) + ph / self.m - e
+
+        for _ in range(40):
+            mid = 0.5 * (a + b)
+            hm = hfun(mid)
+            a = np.where(hm <= 0, mid, a)
+            b = np.where(hm <= 0, b, mid)
+        t = 0.5 * (a + b)
         ps, vli, vgi = self.binodal(t)
         two = has & (vli < v) & (v < vgi)
+        if np.any(two):  # back-substitution residual of the lever-rule energy (review #1, item 4)
+            xx = (v - vli) / (vgi - vli)
+            erec = self.e_th(t) + ((1 - xx) * self.phi_c(vli) + xx * self.phi_c(vgi)) / self.m
+            res = np.abs(erec - e)[two] / np.maximum(np.abs(e[two]), 1.0)
+            self.diag["two_phase_max_rel_eres"] = max(self.diag["two_phase_max_rel_eres"], float(res.max()))
         Ts, psing = self.single_phase(rho, e)
         T = np.where(two, t, Ts)
         p = np.where(two, ps, psing)

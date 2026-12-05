@@ -24,7 +24,8 @@ def run(F, **kw):
     tg.run()
     r = {"F_Jcm2": F, "depth_nm": tg.ablation_depth() * 1e9, "closure": tg.closure(), "steps": tg.nsteps,
          "wall_s": time.time() - t0, "Tl_max_surface": float(tg.Tl_max[0]), "n_frag": int(tg.frag.sum()),
-         **{k: v for k, v in tg.partition().items()}, **{k: v for k, v in kw.items()}}
+         **{k: v for k, v in tg.partition().items()}, **{k: v for k, v in kw.items()},
+         "eos_diag": dict(tg.eos.diag)}
     print(json.dumps(r), flush=True)
     return r
 
