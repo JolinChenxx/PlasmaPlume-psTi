@@ -176,3 +176,12 @@ The directed-speed rule of A5 §3 is corrected from u = [2(h_peak − h_1bar)]^{
 3. an image-analysis pipeline for pulse-number series.
 
 The single-pulse source (A, A5) stays as the n = 1 input.
+
+### A7 (2026-12-06 02:15 UTC+8): pulse-n source brackets for P4, before surface data. Not blind to the n-trend (A6); no image viewed
+Pulse n is the n = 1 source A on a modified surface, through declared brackets only:
+1. **Removed depth:** d_n(F) = d1(F · a_n · n^{1−S}), with S = 0.896 (incubation from R1 + Zheng 2014, same laser and alloy) and a_n = A_n/A_1.
+2. **Absorptance ratio:** a_n = 1 + (a_sat − 1)(1 − e^{−(n−1)/n_L}), a_sat ∈ {1, 1.5, 2} (RCWA table: ripples 0, ~120, ~180 nm deep for LSFL at Λ 0.8–0.9 µm), n_L ∈ {3, 10}. To be replaced by the measured reflectance or by RCWA with the measured Λ and h(n).
+3. **Thermodynamic state of the removed cells:** taken from the first-principles runs at the absorbed-equivalent fluence F · a_n. Incubation is not applied: it lowers the removal threshold, not the deposited energy.
+4. Everything else as A5/A5.1.
+5. **Reported:** per-pulse vapour and condensed mass, mean speeds, KE for n = 1, 2, 3, 5, 10, at P = 10 and 30 mW, w0 = 31 µm, EOS-L, f_u = 1.
+6. **Label:** "estimate with declared brackets; the n-trend is not a blind prediction".
