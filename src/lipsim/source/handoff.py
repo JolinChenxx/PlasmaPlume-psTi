@@ -58,12 +58,18 @@ def deposit(rings: list, profiles: list, r_edges: np.ndarray, z_edges: np.ndarra
     MT = np.zeros((nr, nz))
     np_list = []
     tot = {"Mv": 0.0, "Pv": 0.0, "KEv": 0.0, "Mc": 0.0, "lost_Mv": 0.0}
+    rr = np.array([R["r_um"] for R in rings]) * 1e-6
+    dr = rr[1] - rr[0] if len(rr) > 1 else rr[0] * 2
     for R, P in zip(rings, profiles):
         if P is None:
             continue
         area = R["area_m2"]
         rm = R["r_um"] * 1e-6
-        ir = int(np.searchsorted(r_edges, rm) - 1)
+        a, b = max(rm - 0.5 * dr, 0.0), rm + 0.5 * dr
+        # area overlap of the ring [a, b] with each radial grid cell (mass spread uniformly over the ring area)
+        lo = np.clip(r_edges[:-1], a, b)
+        hi = np.clip(r_edges[1:], a, b)
+        wr = (hi**2 - lo**2) / (b * b - a * a)
         z = P["u"] * t_h
         iz = np.searchsorted(z_edges, z) - 1
         mv = P["x"] * P["dmu"] * area
@@ -72,12 +78,13 @@ def deposit(rings: list, profiles: list, r_edges: np.ndarray, z_edges: np.ndarra
         tot["Pv"] += (mv * P["u"]).sum()
         tot["KEv"] += 0.5 * (mv * P["u"] ** 2).sum()
         tot["Mc"] += mc.sum()
-        ok = (iz >= 0) & (iz < nz) & (0 <= ir < nr)
-        tot["lost_Mv"] += mv[~ok].sum()
-        np.add.at(M[ir], iz[ok], mv[ok])
-        np.add.at(Pz[ir], iz[ok], (mv * P["u"])[ok])
-        np.add.at(KE[ir], iz[ok], (0.5 * mv * P["u"] ** 2)[ok])
-        np.add.at(MT[ir], iz[ok], (mv * P["Tf"])[ok])
+        okz = (iz >= 0) & (iz < nz)
+        tot["lost_Mv"] += mv[~okz].sum() + mv[okz].sum() * (1 - wr.sum())
+        for ir in np.where(wr > 0)[0]:
+            np.add.at(M[ir], iz[okz], wr[ir] * mv[okz])
+            np.add.at(Pz[ir], iz[okz], wr[ir] * (mv * P["u"])[okz])
+            np.add.at(KE[ir], iz[okz], wr[ir] * (0.5 * mv * P["u"] ** 2)[okz])
+            np.add.at(MT[ir], iz[okz], wr[ir] * (mv * P["Tf"])[okz])
         np_list.append({"r": rm, "z": z, "u": P["u"], "m": mc, "T": P["Tf"]})
     with np.errstate(invalid="ignore", divide="ignore"):
         fields = {"rho_v": M / vol, "vz": np.where(M > 0, Pz / M, 0.0), "T": np.where(M > 0, MT / M, 0.0),

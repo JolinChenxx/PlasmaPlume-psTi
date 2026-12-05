@@ -18,7 +18,7 @@ def test_handoff_conserves_vapour_mass_momentum_energy():
     r_edges = np.linspace(0, 60e-6, 121)
     z_edges = np.linspace(0, 5e-6, 501)        # 10 nm cells, u t_h < 5 um for u < 10 km/s
     fields, nps, tot, grid = ho.deposit(rings, prof, r_edges, z_edges, t_h=0.5e-9)
-    assert tot["lost_Mv"] == 0.0
+    assert abs(tot["lost_Mv"]) < 1e-12 * tot["Mv"]
     for k in ("Mv", "Pv", "KEv"):
         assert grid[k] == pytest.approx(tot[k], rel=1e-12)
     # the ring totals agree with the summary of the build (same interpolation, finer mass sampling)
