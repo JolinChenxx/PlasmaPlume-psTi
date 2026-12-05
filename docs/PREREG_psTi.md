@@ -104,3 +104,16 @@ Reason: §2 left the EOS formulas, the spall/fragmentation criterion, the recess
 - A2 §4 did not classify single-phase cells that went supercritical, expanded and cooled back below T_c into the **metastable vapour** region (ρ_g(T) < ρ < ρ_c, never crossing the spinodal from the liquid side).
 - They are on the vapour branch, so their binodal quality is 1. The removal mask is therefore: (fragmented and two-phase) **or** ρ < ρ_c.
 - In the smoke run these cells lay above the deepest fragmented cell, so the depth was unchanged (16.0 nm).
+
+### A3 (2026-12-05 20:10 UTC+8): v2 optics, declared before any v2 run; v1 G1 preliminary results seen (results/G1_prelim_v1); no plume image viewed
+Reason: A2 §5 staged the optics; v2 is the PREREG §2 model ("evolving dielectric function"). Its form is fixed here from physics alone. The v1 deficit motivated running v2 now, but it does not set any v2 number.
+1. **Dielectric function:** Drude, ε = 1 − ω_p²/(ω(ω + iν)).
+   - ω_p0 and ν0 are fixed so that ε reproduces the registered cold (n, k) at the run wavelength and 293 K exactly. At 1064 nm: ħω_p0 = 15.3 eV, ν0 = 1.06e16 s⁻¹. Interband absorption is folded into these effective values (limitation).
+2. **Density:** ω_p² ∝ ρ/ρ0 (fixed valence electrons per atom) in condensed and two-phase cells, using the cell's mean density (limitation: no effective-medium treatment of foam).
+3. **Collisions:** ν = ν0 + (k_B T_e)²/(ħ E_F).
+   - ν0 is the alloy/impurity term, constant, consistent with the weak T-dependence of the Ti6Al4V resistivity.
+   - The second term is Fermi-liquid electron–electron scattering with prefactor 1. E_F is the free-electron value for Z = 3.93 valence electrons per atom (13.9 eV).
+   - No electron–phonon term is added: ν0 already includes the room-temperature phonon part, and the alloy is in the resistivity-saturation regime.
+4. **Vapour side:** cells with ρ < ρ_c are transparent (ε = 1), since gas-phase absorption is excluded (review_ps_ti §1).
+5. **Field:** normal incidence, transfer-matrix (Helmholtz) solution through the Lagrangian cells. The deposition is the drop of the Poynting flux in each cell. Below a cumulative optical thickness of 40 the remaining flux is deposited by Beer–Lambert. Reflectance is computed, not prescribed.
+6. **G1 verdict:** G1 is read from v2 under the A2/A2.1 rules. Both EOS members and the baseline TTM set; numerical checks as in the v1 scan.

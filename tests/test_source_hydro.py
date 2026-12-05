@@ -34,3 +34,13 @@ def test_electrons_and_lattice_equilibrate():
     tg = Target1D(RunConfig(F0=0.1e4, t_end=200e-12))
     tg.run()
     assert np.max(np.abs(tg.Te - tg.Tl)) < 0.02 * tg.Tl.max()
+
+
+def test_v2_optics_cold_limit_matches_v1_absorbed_energy_at_low_fluence():
+    # at low fluence the surface barely expands, so v2 absorbs (1-R_cold) F0 like v1
+    t1 = Target1D(RunConfig(F0=0.02e4, t_end=40e-12, optics="v1"))
+    t1.run()
+    t2 = Target1D(RunConfig(F0=0.02e4, t_end=40e-12, optics="v2"))
+    t2.run()
+    assert t2.E_laser == pytest.approx(t1.E_laser, rel=1e-2)
+    assert abs(t2.closure()) < 5e-3

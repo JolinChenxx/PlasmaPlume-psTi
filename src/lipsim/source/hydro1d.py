@@ -23,7 +23,9 @@ import numpy as np
 from scipy.linalg import solve_banded
 from scipy.special import erf
 
+from lipsim import params
 from lipsim.source.eos import KB, LatticeEOS, get_eos
+from lipsim.source.optics import DrudeOptics
 from lipsim.source.ttm import TTMMaterial
 
 
@@ -50,6 +52,7 @@ class RunConfig:
     max_steps: int = 2_000_000
     snapshots: tuple = ()
     hydro: bool = True             # False: frozen lattice (pure TTM check)
+    optics: str = "v1"             # "v1": cold Beer-Lambert (A2 §5); "v2": evolving Drude + transfer matrix (A3)
     extra: dict = field(default_factory=dict)
 
     @property
@@ -79,6 +82,11 @@ class Target1D:
         self.eos = eos or get_eos(cfg.eos_member)
         self.mat = mat or TTMMaterial(cfg.ttm_member)
         rho0 = self.eos.inp.rho0
+        self.opt = None
+        if cfg.optics == "v2":
+            self.opt = DrudeOptics(cfg.n_opt, cfg.k_opt, cfg.wavelength, rho0, self.eos.m,
+                                   float(params.get("psTi_Z_valence")), self.eos.m / self.eos.vc)
+        self.R_hist = []
         dz = make_grid(cfg)
         self.N = len(dz)
         self.dm = rho0 * dz                                   # kg/m^2 per cell
@@ -181,11 +189,21 @@ class Target1D:
             self.Te = mat.Te_of_eps(self.ee)
             self._eos_update()
         # ---- laser + electron conduction + coupling (implicit, energy-conserving update)
-        Eabs = self.laser_fluence_absorbed(self.t, self.t + dt)
-        self.E_laser += Eabs
-        a = cfg.alpha / eos.inp.rho0                      # absorption per unit mass column
-        dep = Eabs * (np.exp(-a * self.mu_top) - np.exp(-a * (self.mu_top + self.dm)))   # J/m^2 per cell
         dz = np.diff(self.z)
+        if self.opt is None:
+            Eabs = self.laser_fluence_absorbed(self.t, self.t + dt)
+            a = cfg.alpha / eos.inp.rho0                      # absorption per unit mass column
+            dep = Eabs * (np.exp(-a * self.mu_top) - np.exp(-a * (self.mu_top + self.dm)))   # J/m^2 per cell
+        else:
+            Einc = self.laser_fluence_absorbed(self.t, self.t + dt) / (1 - cfg.R)   # incident fluence in this step
+            if Einc > 1e-12 * cfg.F0:
+                f, R = self.opt.absorption(dz, self.rho, self.Te)
+                dep = Einc * f
+                self.R_hist.append((self.t, R))
+            else:
+                dep = np.zeros(N)
+            Eabs = float(dep.sum())
+        self.E_laser += Eabs
         Ce = mat.Ce(self.Te, self.rho)
         G = mat.G(self.Te, self.rho)
         k = mat.kappa(self.Te, self.Tl, self.rho)
