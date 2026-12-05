@@ -68,7 +68,11 @@ class Release:
         _, self.vl_b, self.vg_b = eos.maxwell(self.Tb)
 
     def s_e(self, T):
-        return np.interp(T, self._Te, self._se)
+        """Electronic entropy per mass; above the table it continues with the held C_e, as eps_e does (review #4)."""
+        T = np.asarray(T, float)
+        top = self._Te[-1]
+        base = np.interp(np.minimum(T, top), self._Te, self._se)
+        return base + np.where(T > top, self.mat.Ce_tab[-1] / self.mat.rho0 * np.log(np.maximum(T, top) / top), 0.0)
 
     def s_lat(self, v, T):
         """Lattice entropy per mass (common constants dropped)."""

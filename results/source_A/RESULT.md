@@ -1,6 +1,6 @@
 # Semi-empirical source A (PREREG_psTi A5/A5.1): first build, 2026-12-06 01:40 UTC+8
 Code cee2b5d (`scripts/source/build_source_A.py <L|H>`). 1030 nm, 10 ps, n = 1. 40 rings over r ≤ 1.6 w0. The per-cell states come from 25 first-principles 1D runs (A2 member, v2 optics, to 60 ps) on a fluence grid 0.245–2.9 J/cm².
-**Label:** semi-empirical source (A); G1 failed (the first-principles removal is ×0.3–0.5 of the measured removal).
+**Label:** semi-empirical source (A); G1 failed (the first-principles removal is ×0.3–0.5 of the measured removal). The per-cell directed speed u = [2 f_u (e_peak − h_1bar)]^½ is an **empirical closure**, bracketed by f_u (Codex review #4).
 
 | EOS | P (mW) | w0 (µm) | F0 (J/cm²) | removed (ng) | vapour frac | ⟨u_vap⟩, f_u = 0.5 / 1 (km/s) | ⟨u_cond⟩ (km/s) | KE, f_u = 1 (µJ) | KE / E_pulse | m_A / m_first-principles |
 |---|---|---|---|---|---|---|---|---|---|---|

@@ -1,0 +1,8 @@
+# Codex review #4: semi-empirical source A (commit 2c3843c, description only), 2026-12-06 01:05 UTC+8
+
+| # | Severity | Finding | Disposition |
+|---|---|---|---|
+| 1 | high | A per-cell Δh (or Δe) speed is not energy-conserving in unsteady flow: pressure work moves energy between cells | Accepted as a **closure**, already bracketed by f_u ∈ {0.5, 1}. A5.1 uses e_peak − h_1bar, which conserves energy for the layer as a whole against the 1-bar ambient. RESULT.md now labels u an empirical closure. KE/E_pulse is reported (3–12%). |
+| 2 | high | Peak states are equilibrated at fixed (ρ, e_l + e_e); peaks of different cells are not simultaneous; a peak state inside the dome should start from the mixture | Equilibration is done exactly so (T_equil at fixed v and total e; the release uses the equilibrated s and p). Non-simultaneous peaks are a stated approximation of A5 §2. Peak states inside the dome are rare at peak heating: they would use the metastable single-phase entropy, a lower bound. Left as a limitation. |
+| 3 | high | The 1-bar liquid volume must come from p(v, T) = 1 bar on the dense branch, not v_l(T); negative Δh must not be clipped silently | The code solves p = 1 bar on the dense branch below v_l(T); v_l is used only at T_b. **Negative Δh: 0 of 1340 cells** (the minimum is 1.0e5 J/kg), so the clip never acted. |
+| 4 | pass/check | Melting-ramp entropy consistent; the electronic entropy must use the same C_e as ε_e, including outside the table | **Fixed:** s_e now continues above 49,960 K with the held C_e, exactly as ε_e does. ds_e/dT ÷ (dε_e/dT)/T = 1.000–1.015 from 1 kK to 60 kK. No cell of the first build exceeded the table, so the results are unchanged. |
