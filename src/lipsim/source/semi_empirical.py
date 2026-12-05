@@ -93,8 +93,9 @@ class Release:
     def gas_v(self, T):
         """Gas-branch volume at 1 bar and T."""
         eos = self.eos
-        lo = eos.vc if T < eos.Tc else eos.v0
-        return eos._root_v(T, P_1BAR, max(lo, eos.vc), max(1e3 * KB * T / P_1BAR, 10 * eos.vc))
+        # below Tc the 1-bar gas (T > Tb) lies beyond the binodal vapour volume, where p = p_sat(T) > 1 bar
+        lo = eos.binodal(min(T, eos.bin_T[-1]))[2] if T < eos.Tc else eos.vc
+        return eos._root_v(T, P_1BAR, lo, max(1e3 * KB * T / P_1BAR, 10 * lo))
 
     def release(self, rho, e):
         """Final 1-bar state of a cell with peak (rho, e): returns x_vap, T_final, h_peak - h_final [J/kg]."""
