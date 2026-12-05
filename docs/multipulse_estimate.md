@@ -33,3 +33,8 @@ Script: `scripts/source/multipulse_estimate.py` → `results/multipulse/estimate
 
 ## Note (2026-12-06 01:55): the experiment probably goes to about N = 10 (user, not yet confirmed)
 At n ≤ 10 the centre crater is only 0.3–1.0 µm deep (10–30 mW, all brackets): **no crater confinement**. The plume change over n = 1…10 must then come from the surface state: incubation (×1.2–1.5 in mass by n = 10) plus LIPSS absorptance (up to ×2.7 combined at 10 mW). The ns crater-growth ingredient is not needed for this series.
+
+## Update 02:40: the absorptance bracket now has a physical basis (results/lipss_absorptance, RCWA)
+- For LSFL (E ⊥ ripples, TM), A rises from 0.39 (flat) to 0.45–0.80 at 100 nm ripple depth and to 0.64–0.97 at 200 nm, depending on the period (0.7–1.0 µm). A_n/A_1 = 1.5–2.5 is therefore reached once the ripples are ~150–200 nm deep.
+- The n-dependence of the absorptance is set by the ripple-depth growth h(n). That growth is not modelled here and must come from SEM/AFM after n pulses.
+- With measured h(n) and Λ, the per-pulse removed mass m_n follows from this table and the incubation law without any free parameter.
