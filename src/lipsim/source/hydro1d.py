@@ -114,6 +114,8 @@ class Target1D:
         self.E_laser = 0.0
         self.E_amb_work = 0.0
         self.Tl_max = self.Tl.copy()
+        self.p_min = np.zeros(self.N)          # diagnostic only: most tensile lattice pressure seen by each cell
+        self.T_at_pmin = np.full(self.N, T0)
         self._eos_update()
         self.E0 = self.total_energy()
         self.history = []
@@ -136,6 +138,10 @@ class Target1D:
             T[i], p[i], x[i], two[i] = T2, p2, x2, t2
         self.Tl, self.pl, self.two, self.xvap = T, p, two, x
         self.Tl_max = np.maximum(self.Tl_max, T)
+        if hasattr(self, "p_min"):
+            lower = p < self.p_min
+            self.p_min = np.where(lower, p, self.p_min)
+            self.T_at_pmin = np.where(lower, T, self.T_at_pmin)
 
     def _state(self, rho, el):
         """Lattice T and p at (rho, el) under the current fragmentation flags, without changing any state."""
