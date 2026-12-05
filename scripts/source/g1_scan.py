@@ -1,5 +1,5 @@
 """G1 preliminary scan (v1 cold optics) at the R1/R2 conditions: 1064 nm, 10 ps, single pulse, peak-fluence ring.
-Usage: python scripts/source/g1_scan.py <EOS member L|H> <out_dir> [ttm member]"""
+Usage: python scripts/source/g1_scan.py <EOS member L|H> <out_dir> [ttm member] [optics v1|v2]"""
 import json
 import sys
 import time
@@ -13,17 +13,18 @@ from lipsim.source.hydro1d import RunConfig, Target1D  # noqa: E402
 member = sys.argv[1]
 out = Path(sys.argv[2])
 ttm = sys.argv[3] if len(sys.argv) > 3 else "TiAlV"
+optics = sys.argv[4] if len(sys.argv) > 4 else "v1"
 out.mkdir(parents=True, exist_ok=True)
 R2 = np.loadtxt(Path(__file__).resolve().parents[2] / "data/g1/cheng2009_ass_fig3_Ti6Al4V_exp.csv", delimiter=",")
 
 
 def run(F, **kw):
-    cfg = RunConfig(F0=F * 1e4, wavelength=1064e-9, eos_member=member, ttm_member=ttm, **kw)
+    cfg = RunConfig(F0=F * 1e4, wavelength=1064e-9, eos_member=member, ttm_member=ttm, optics=optics, **kw)
     t0 = time.time()
     tg = Target1D(cfg)
     tg.run()
     r = {"F_Jcm2": F, "depth_nm": tg.ablation_depth() * 1e9, "closure": tg.closure(), "steps": tg.nsteps,
-         "wall_s": time.time() - t0, "Tl_max_surface": float(tg.Tl_max[0]), "n_frag": int(tg.frag.sum()),
+         "wall_s": time.time() - t0, "optics": optics, "R_min": min([r for _, r in tg.R_hist], default=None), "Tl_max_surface": float(tg.Tl_max[0]), "n_frag": int(tg.frag.sum()),
          **{k: v for k, v in tg.partition().items()}, **{k: v for k, v in kw.items()},
          "eos_diag": dict(tg.eos.diag)}
     print(json.dumps(r), flush=True)
@@ -45,11 +46,11 @@ for _ in range(9):
     else:
         lo = mid
 Fth = hi
-res = {"member": member, "ttm": ttm, "F_th_Jcm2": Fth, "F_th_bracket": [lo, hi], "points": []}
+res = {"member": member, "ttm": ttm, "optics": optics, "F_th_Jcm2": Fth, "F_th_bracket": [lo, hi], "points": []}
 for F in [1.0, 5.0] + list(R2[:, 0]):
     res["points"].append(run(float(F)))
 # numerical checks at 1 J/cm2: grid 0.5 nm, handoff 1.0 ns
 res["check_dz05"] = run(1.0, dz0=0.5e-9)
 res["check_th1ns"] = run(1.0, t_end=1.0e-9)
-(out / f"g1_{member}_{ttm}.json").write_text(json.dumps(res, indent=1))
+(out / f"g1_{member}_{ttm}_{optics}.json").write_text(json.dumps(res, indent=1))
 print("DONE", member, "F_th", Fth)
