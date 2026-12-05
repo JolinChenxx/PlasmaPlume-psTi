@@ -117,3 +117,18 @@ Reason: A2 §5 staged the optics; v2 is the PREREG §2 model ("evolving dielectr
 4. **Vapour side:** cells with ρ < ρ_c are transparent (ε = 1), since gas-phase absorption is excluded (review_ps_ti §1).
 5. **Field:** normal incidence, transfer-matrix (Helmholtz) solution through the Lagrangian cells. The deposition is the drop of the Poynting flux in each cell. Below a cumulative optical thickness of 40 the remaining flux is deposited by Beer–Lambert. Reflectance is computed, not prescribed.
 6. **G1 verdict:** G1 is read from v2 under the A2/A2.1 rules. Both EOS members and the baseline TTM set; numerical checks as in the v1 scan.
+
+### A4 (2026-12-05 21:35 UTC+8): POST-G1 amendment, EOS vapour side (route B, chosen by the user). G1 v2 results have been seen; no plume image has been viewed
+**Status:** G1 stays failed as pre-registered (results/G1_v2_pc/VERDICT.md). Any G1 result with this EOS is reported as **"conditional on a post-G1 amendment"** and never replaces the pre-registered verdict.
+- Reason: docs/source_eos.md recorded before G1 that the A2 vapour side had C_v = 3k and gave T_b = 4.6 kK (real 3.56–3.63 kK). The G1 diagnostics point at a superheated liquid layer that this EOS makes too stable. The user chose to fix the vapour side (2026-12-05 21:05).
+- No parameter of A4 is chosen from ablation data. The two EOS members keep T_c = 12.0 and 15.5 kK.
+
+1. **Ion thermal part:** the Cowan ion model of QEOS (More, Warren, Young & Zimmerman, Phys. Fluids 31, 3059 (1988)), with the Lindemann relation fixed by the exact ideal-gas (Sackur–Tetrode) limit. Per atom:
+   - fluid, T ≥ T_m(v): f_th = −kT[1 + ln(v/λ³)] + (9/2) k T^{2/3} T_m(v)^{1/3}, λ = h/(2πmkT)^{1/2};
+   - solid, T < T_m(v): classical Debye/Einstein, f_th = −3kT ln T + A(v) T. A(v) is set so that f, s and e are continuous at T_m(v); the Cowan construction makes this exact, with no latent heat.
+   - It follows that C_v goes from 3k (solid, and fluid at T_m) through 2.5k at T_m⁺ to 1.5k (T ≫ T_m or ρ → 0). The thermal pressure is kT/v · [1 + (3γ0 − 1)(T_m/T)^{1/3}]: Mie–Grüneisen 3γ0 at melting, ideal gas in the limit. (∂p/∂T)_v > 0 everywhere.
+2. **Melting curve:** Lindemann with constant γ0, T_m(v) = T_m0 (v/v0)^{2/3 − 2γ0}, with T_m0 = the registered liquidus (1923 K). The latent heat L_f stays as the A2 density-independent ramp (Cowan carries none).
+3. **Vapour electronic states:** the atoms' electronic partition function Q_el(T) = Σ x_el Σ g_i e^{−E_i/kT} (NIST levels of Ti I, Al I, V I; composition-weighted ln Q) enters as −kT ln Q_el(T) · u, with u = 1 − min(1, (T_m/T)^{1/3}) (0 in the condensed state at melting, 1 for free atoms). The band electrons stay in the TTM tables (unchanged, identical per atom in all phases).
+4. **Kept from A2:** UBER cold curve with the κ tail (κ refitted to each member's T_c); p(ρ0, 293 K) = 0; the spinodal fragmentation and removal rules (A2 §3–4, A2.1); v2 optics (A3).
+5. **Predictions reported against NASA CEA Ti thermochemistry (not tuned):** T_b(1 bar) 3635 K, ΔH_vap(T_b) 4.24 eV, ΔS_vap/k 13.5; ρ_c and P_c against Kerley.
+6. **Numerics:** the spinodal is tested locally, as the sign of (∂p/∂v)_T at the cell state. The binodal Maxwell construction uses the outermost liquid and vapour branches, with monotonicity checks. Everything else is as in A2.
