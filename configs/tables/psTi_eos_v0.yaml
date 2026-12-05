@@ -1,0 +1,5 @@
+# Ti6Al4V–air LTE EOS table v0 (P1; lipsim.eos.mixture_ti). Gas phase only: condensation is handled by the NP phase.
+numerics:
+  log10_rho: {min: -6.0, max: 3.0, n: 91}
+  log10_T: {min: 2.4, max: 5.3, n: 146}
+  Y_met: [0.0, 0.001, 0.01, 0.03, 0.1, 0.2, 0.4, 0.6, 0.8, 0.95, 1.0]
