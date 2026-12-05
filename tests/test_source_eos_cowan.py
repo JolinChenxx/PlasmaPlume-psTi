@@ -59,3 +59,18 @@ def test_maxwell_equal_p_and_g(eos):
 def test_boiling_point_near_measured(eos):
     s = eos.summary()
     assert 3000 < s["Tb_1bar_K"] < 4000  # prediction; NASA CEA Ti 3635 K
+
+
+def test_single_loop_global_tangent_positive_cv(eos):
+    """Review #3 items 1, 2, 4: one van der Waals loop below Tc (no kink- or electron-induced loops), the Maxwell
+    tangent is global (no intermediate branch with lower Gibbs energy), and C_v > 0 so e(T) is invertible."""
+    V = eos.v0 * np.exp(np.linspace(-0.05, 9.5, 100000))
+    for T in np.linspace(300.0, 0.99 * eos.Tc, 12):
+        d = eos.dpdv_T(V, T)
+        assert int(np.sum(np.diff(np.sign(d)) != 0)) == 2
+        ps, vl, vg = eos.maxwell(T)
+        g = eos.gibbs_atom(V, T, ps)
+        assert (g - eos.gibbs_atom(vl, T, ps)).min() > -1e-9 * KB * T
+    VV = eos.v0 * np.exp(np.linspace(-0.1, 12, 120))
+    for t in np.geomspace(50, 1e6, 120):
+        assert np.all(eos.cv_mass_rT(eos.m / VV, np.full_like(VV, t)) > 0)
