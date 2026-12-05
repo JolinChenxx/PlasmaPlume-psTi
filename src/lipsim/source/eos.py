@@ -89,10 +89,17 @@ class LatticeEOS:
     def _A(self, a):
         k = self.kappa
         ap = np.maximum(a, 0.0)
-        s = np.sqrt(1 + k * ap)
-        A = np.where(a > 0, a / s, a)
-        A1 = np.where(a > 0, (1 + 0.5 * k * ap) / s**3, 1.0)
-        A2 = np.where(a > 0, -(k / 4) * (4 + k * ap) / s**5, 0.0)
+        if k >= 0:  # A2: softened tail
+            s = np.sqrt(1 + k * ap)
+            A = np.where(a > 0, a / s, a)
+            A1 = np.where(a > 0, (1 + 0.5 * k * ap) / s**3, 1.0)
+            A2 = np.where(a > 0, -(k / 4) * (4 + k * ap) / s**5, 0.0)
+        else:       # A4.1: stiffened tail, A = a sqrt(1 + |k| a); E_coh and B0 unchanged
+            kk = -k
+            s = np.sqrt(1 + kk * ap)
+            A = np.where(a > 0, a * s, a)
+            A1 = np.where(a > 0, (2 + 3 * kk * ap) / (2 * s), 1.0)
+            A2 = np.where(a > 0, kk * (4 + 3 * kk * ap) / (4 * s**3), 0.0)
         return A, A1, A2
 
     def _r(self, v):
@@ -174,6 +181,9 @@ class LatticeEOS:
         inp = self.inp
         inramp = (T > inp.T_sol) & (T < inp.T_liq)
         return self.cv_atom / self.m + np.where(inramp, inp.Lf / (inp.T_liq - inp.T_sol), 0.0)
+
+    def cv_mass_rT(self, rho, T):
+        return self.cv_mass(T)
 
     def T_of_eth(self, eth):
         inp = self.inp

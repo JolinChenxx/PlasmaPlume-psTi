@@ -132,3 +132,8 @@ Reason: A2 §5 staged the optics; v2 is the PREREG §2 model ("evolving dielectr
 4. **Kept from A2:** UBER cold curve with the κ tail (κ refitted to each member's T_c); p(ρ0, 293 K) = 0; the spinodal fragmentation and removal rules (A2 §3–4, A2.1); v2 optics (A3).
 5. **Predictions reported against NASA CEA Ti thermochemistry (not tuned):** T_b(1 bar) 3635 K, ΔH_vap(T_b) 4.24 eV, ΔS_vap/k 13.5; ρ_c and P_c against Kerley.
 6. **Numerics:** the spinodal is tested locally, as the sign of (∂p/∂v)_T at the cell state. The binodal Maxwell construction uses the outermost liquid and vapour branches, with monotonicity checks. Everything else is as in A2.
+
+#### A4.1 (2026-12-05 21:50 UTC+8, before any A4 source run; only EOS-property evaluations so far)
+1. The vapour electronic weight is u = (1 − y)², not 1 − y. The linear weight put a step of (kT_m/3) ln Q ≈ 0.16 eV per atom into e at T_m, a spurious second latent heat. The quadratic weight is continuous with zero slope at y = 1.
+2. The κ tail is extended to κ < 0 as A = a(1 + |κ|a)^{1/2}, a stiffened tail that still keeps E_coh and B0. Under A4 the critical temperature at κ = 0 is below 15.5 kK, so EOS-H cannot be anchored with κ ≥ 0. κ is still fixed by T_c alone.
+3. First A4 property evaluation (EOS-L): T_b = 3499 K (NASA 3635 K), ΔH_vap = 4.65 eV (4.24), ΔS_vap = 15.4 k (13.5), c_s(293 K) = 5.04 km/s. Critical prediction: ρ_c 1.46 g/cc, P_c 2.2 GPa, Z_c 0.66, against Kerley's 0.5 g/cc and 0.7 GPa. The vapour side improves while the critical region moves away from Kerley. Both are reported; nothing is tuned.

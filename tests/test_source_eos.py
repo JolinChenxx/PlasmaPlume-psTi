@@ -137,3 +137,18 @@ def test_two_phase_diagnostics_clean(eos):
     assert eos.diag["two_phase_multiroot"] == before["two_phase_multiroot"]
     assert eos.diag["two_phase_max_rel_eres"] < 1e-3
     np.testing.assert_allclose(T2, T, rtol=5e-3)
+
+
+def test_stiffened_tail_derivatives():
+    from lipsim.source.eos import EOSInputs, LatticeEOS
+    e = LatticeEOS.__new__(LatticeEOS)
+    e.inp = EOSInputs.from_registry("L")
+    e.m = e.inp.m
+    e.v0 = e.m / e.inp.rho0
+    e.kappa = -0.4
+    e._set_r0(e.v0)
+    v = e.v0 * np.array([0.9, 1.2, 1.6, 2.5, 5.0])
+    h = v * 1e-6
+    np.testing.assert_allclose(e.phi_c_v(v), (e.phi_c(v + h) - e.phi_c(v - h)) / (2 * h), rtol=1e-6)
+    np.testing.assert_allclose(e.phi_c_vv(v), (e.phi_c_v(v + h) - e.phi_c_v(v - h)) / (2 * h), rtol=1e-5)
+    assert e.phi_c(e.v0 * 1e6) == pytest.approx(e.inp.Ecoh, rel=1e-9)

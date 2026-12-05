@@ -40,6 +40,7 @@ class RunConfig:
     t_start: float = -30e-12
     t_end: float = 0.5e-9
     eos_member: str = "L"
+    eos_form: str = "A2"           # "A2": linear-thermal EOS (pre-registered); "A4": Cowan ion model (post-G1, route B)
     ttm_member: str = "TiAlV"
     dz0: float = 1e-9              # surface cell
     growth: float = 1.02
@@ -80,7 +81,13 @@ def make_grid(cfg: RunConfig):
 class Target1D:
     def __init__(self, cfg: RunConfig, eos: LatticeEOS | None = None, mat: TTMMaterial | None = None):
         self.cfg = cfg
-        self.eos = eos or get_eos(cfg.eos_member)
+        if eos is None:
+            if cfg.eos_form == "A4":
+                from lipsim.source.eos_cowan import get_cowan_eos
+                eos = get_cowan_eos(cfg.eos_member)
+            else:
+                eos = get_eos(cfg.eos_member)
+        self.eos = eos
         self.mat = mat or TTMMaterial(cfg.ttm_member)
         rho0 = self.eos.inp.rho0
         self.opt = None
@@ -239,7 +246,7 @@ class Target1D:
         Ce = mat.Ce(self.Te, self.rho)
         G = mat.G(self.Te, self.rho)
         k = mat.kappa(self.Te, self.Tl, self.rho)
-        cl = self.rho * eos.cv_mass(self.Tl)                # lattice heat capacity per volume
+        cl = self.rho * eos.cv_mass_rT(self.rho, self.Tl)   # lattice heat capacity per volume
         Geff = G * (cl / dt) / (cl / dt + G)
         # interface conductances (W/m^2/K)
         K = 1.0 / (0.5 * dz[:-1] / k[:-1] + 0.5 * dz[1:] / k[1:])

@@ -44,3 +44,10 @@ def test_v2_optics_cold_limit_matches_v1_absorbed_energy_at_low_fluence():
     t2.run()
     assert t2.E_laser == pytest.approx(t1.E_laser, rel=1e-2)
     assert abs(t2.closure()) < 5e-3
+
+
+def test_A4_eos_runs_and_conserves_energy():
+    tg = Target1D(RunConfig(F0=1.0e4, t_end=30e-12, optics="v2", eos_form="A4"))
+    tg.run()
+    assert abs(tg.closure()) < 5e-3
+    assert tg.eos.diag["two_phase_multiroot"] == 0
