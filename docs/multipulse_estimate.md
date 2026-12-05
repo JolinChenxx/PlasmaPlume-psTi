@@ -1,0 +1,32 @@
+# Pulse-number evolution: first estimates (PREREG_psTi A6). Not blind to the n-trend, not fitted to any image
+Script: `scripts/source/multipulse_estimate.py` → `results/multipulse/estimate.json`.
+
+## Inputs (literature only)
+- Single-pulse depth law d1(F): R1/R2 (Cheng 2009, 10 ps, Ti6Al4V), the same law as source A.
+- **Incubation:** F_th(N) = F_th(1) N^{S−1}, with S = 1 + ln(0.109/0.24)/ln 2000 = **0.896**, from R1 (N = 1) and Zheng 2014 (N = 2000), same 10 ps / 1064 nm / Ti6Al4V. Not fitted.
+- **LIPSS absorptance:** A_n/A_1 rises to a bracket {1, 1.5, 2} with an e-folding of 10 pulses. This is a placeholder bracket until measured reflectance after n pulses is available.
+- Per-pulse depth d_n(F) = d1(F × (A_n/A_1) × F_th(1)/F_th(n)): the log law shifted by the effective threshold. The surface is treated as flat; the crater geometry is ignored, so the large-n values are upper bounds.
+
+## Results (w0 = 31 µm)
+| P | A_sat/A_1 | m_n/m_1 at n = 5 / 10 / 50 / 100 | centre crater depth after n = 10 / 50 / 100 |
+|---|---|---|---|
+| 10 mW (F0 0.66 J/cm²) | 1.0 | 1.34 / 1.50 / 1.90 / 2.08 | 0.3 / 1.8 / 3.7 µm |
+| | 1.5 | 1.68 / 2.13 / 3.09 / 3.37 | 0.35 / 2.3 / 5.1 µm |
+| | 2.0 | 2.01 / 2.74 / 4.25 / 4.60 | 0.4 / 2.9 / 6.3 µm |
+| 30 mW (F0 1.99 J/cm²) | 1.0 | 1.18 / 1.27 / 1.48 / 1.58 | 0.7 / 4.0 / 8.6 µm |
+| | 1.5 | 1.37 / 1.61 / 2.27 / 2.45 | 0.8 / 6.7 / 15 µm |
+| | 2.0 | 1.54 / 2.01 / 3.06 / 3.30 | 1.0 / 8.4 / 19 µm |
+
+## Reading
+- **Per-pulse mass grows with n** by ×1.3–2 within 5–10 pulses and ×2–4.6 by n = 100, then saturates slowly. The relative growth is larger at 10 mW (near threshold) than at 30 mW. Incubation alone gives ×1.5–2 by n = 100; LIPSS-enhanced absorption on top gives the faster early rise and a plateau once the ripples saturate.
+  - This matches the reported trend (weak at n = 1, growing to a steady state). That agreement is **not a blind test** (A6).
+  - Plume brightness should grow faster than the mass, because the vapour fraction and temperature also rise with the effective fluence.
+- **Crater:** per pulse only 30–70 nm, so the crater is negligible for n ≲ 10 (< 1 µm). It reaches µm scale by n ≈ 50–100: 2–6 µm at 10 mW, 4–19 µm at 30 mW, against a spot diameter of ~60 µm and an early plume front of ~4 µm at 0.5 ns.
+  - So the ns-model crater ingredient (plume confinement by a growing crater) becomes relevant only for n ≳ 50–100 and is irrelevant for the first pulses. This is unlike the ns case, where one pulse already made a deep crater.
+- **What decides the early-n plume is the surface state:** LIPSS absorptance and incubation, not the crater.
+
+## Needed from the experiment (requests; surface data and metadata do not break the blinding)
+1. Which pulse numbers n were imaged, and is each image single-shot at pulse n?
+2. Reflectance (1030 nm, integrating sphere) of the spot after n = 1, 2, 5, 10, 20, 50, 100 pulses.
+3. Crater depth and profile after the same n (white-light / confocal), and SEM of the LIPSS (period, orientation relative to polarisation, ripple depth).
+4. The imaging metadata of review_ps_ti §4: filter, focus, gate, delays, µm/px, gains, background.
