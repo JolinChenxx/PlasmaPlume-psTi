@@ -30,3 +30,6 @@ Script: `scripts/source/multipulse_estimate.py` → `results/multipulse/estimate
 2. Reflectance (1030 nm, integrating sphere) of the spot after n = 1, 2, 5, 10, 20, 50, 100 pulses.
 3. Crater depth and profile after the same n (white-light / confocal), and SEM of the LIPSS (period, orientation relative to polarisation, ripple depth).
 4. The imaging metadata of review_ps_ti §4: filter, focus, gate, delays, µm/px, gains, background.
+
+## Note (2026-12-06 01:55): the experiment probably goes to about N = 10 (user, not yet confirmed)
+At n ≤ 10 the centre crater is only 0.3–1.0 µm deep (10–30 mW, all brackets): **no crater confinement**. The plume change over n = 1…10 must then come from the surface state: incubation (×1.2–1.5 in mass by n = 10) plus LIPSS absorptance (up to ×2.7 combined at 10 mW). The ns crater-growth ingredient is not needed for this series.
