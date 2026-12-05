@@ -137,6 +137,16 @@ class Target1D:
         self.Tl, self.pl, self.two, self.xvap = T, p, two, x
         self.Tl_max = np.maximum(self.Tl_max, T)
 
+    def _state(self, rho, el):
+        """Lattice T and p at (rho, el) under the current fragmentation flags, without changing any state."""
+        eos = self.eos
+        T, p = eos.single_phase(rho, el)
+        if self.frag.any():
+            i = np.where(self.frag)[0]
+            T2, p2, _, _ = eos.two_phase(rho[i], el[i])
+            T[i], p[i] = T2, p2
+        return T, p
+
     def _cs2(self):
         eos = self.eos
         cs2 = np.where(self.two, 5.0 / 3.0 * np.maximum(self.pl, 0) / self.rho + KB * self.Tl / eos.m,
@@ -183,8 +193,13 @@ class Target1D:
                 raise FloatingPointError(f"tangled mesh at t={self.t:.3e}")
             rho_new = self.dm / dz_new
             dv = 1 / rho_new - 1 / self.rho
-            self.el = self.el - (self.pl + self.q) * dv
-            self.ee = self.ee - pe * dv
+            # predictor-corrector PdV work with time-centred pressures (second order in the energy update)
+            el_p = self.el - (self.pl + self.q) * dv
+            ee_p = self.ee - pe * dv
+            Tl_p, pl_p = self._state(rho_new, el_p)
+            pe_p = mat.p_e(mat.Te_of_eps(ee_p), Tl_p, rho_new)
+            self.el = self.el - (0.5 * (self.pl + pl_p) + self.q) * dv
+            self.ee = self.ee - 0.5 * (pe + pe_p) * dv
             self.E_amb_work += cfg.p_amb * (z_new[0] - self.z[0])  # work done on the target by the ambient (force +z)
             self.u, self.z, self.rho = u_new, z_new, rho_new
             self.Te = mat.Te_of_eps(self.ee)
