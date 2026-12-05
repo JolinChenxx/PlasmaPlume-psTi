@@ -117,7 +117,7 @@ class Release:
                 ps, vlT, _ = eos.binodal(T)
                 vv = eos._root_v(T, P_1BAR, eos.v0 * 0.5, vlT * 1.0000001) if eos.p_vT(vlT, T) <= P_1BAR else vlT
                 return self.s_tot(vv, T) - S
-            Tf = brentq(f, 300.0, Tb, xtol=1e-3)
+            Tf = brentq(f, min(300.0, 0.9 * T0), Tb, xtol=1e-3)   # cold deep cells: bracket below T0
             ps, vlT, _ = eos.binodal(Tf)
             vf = eos._root_v(Tf, P_1BAR, eos.v0 * 0.5, vlT * 1.0000001) if eos.p_vT(vlT, Tf) <= P_1BAR else vlT
             return 0.0, Tf, h0 - self.h_tot(vf, Tf)
