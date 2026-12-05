@@ -19,3 +19,6 @@ runs/
 *.bin
 !results/**/*.npz
 literature/
+# Unpublished experimental data never enters the (public) repository: images, metadata, sealed metrics
+data/exp_psTi/
+results/exp_sealed/
