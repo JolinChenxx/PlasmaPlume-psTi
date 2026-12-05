@@ -202,3 +202,7 @@ psTi_Tb_1bar: {value: 3560.0, unit: K, grade: C, source: "1-bar boiling point of
 psTi_nk_1064: {value: {n: 3.50, k: 3.99}, unit: "1", grade: C, source: "1030 nm values (psTi_nk_1030) used at 1064 nm for the R1/R2 runs (PREREG_psTi A2 §5); Ti optical constants change by a few per cent between 1030 and 1064 nm", uncertainty: "n 3.35-3.7, k 3.4-4.2", date: 2026-12-05, verified: false,
                note: "registered before the G1 comparison; R = 0.613, optical depth 21.2 nm at 1064 nm"}
 psTi_Z_valence: {value: 3.93, unit: "electrons/atom", grade: F, source: "Valence (s+d) electrons Ti 4, Al 3, V 5, atom-fraction mean; enters only E_F of the e-e collision term (PREREG_psTi A3)", uncertainty: "form", date: 2026-12-05, verified: true}
+psTi_polarizability: {value: {Ti: 1.482e-29, Al: 8.565e-30, V: 1.289e-29, N: 1.097e-30, O: 7.85e-31, Ar: 1.6424e-30}, unit: m3, grade: C,
+                      source: "Schwerdtfeger & Nagle, Mol. Phys. 117, 1200 (2019), Table 1 recommended values: Ti 100(10), Al 57.8(1.0), V 87(10), N 7.4(2), O 5.3(2), Ar 11.083(7) a.u.; converted with a0^3 = 1.48185e-31 m3. PDF supplied by the user 2026-12-06, SHA-256 c404ddd4…244a, kept out of git",
+                      uncertainty: "Ti ±10%, V ±11%, Al ±2%, N/O ±3-4%, Ar <0.1%", date: 2026-12-06, verified: true,
+                      note: "for the Ti–air polarisation (ion–neutral) collision integrals of the P2 transport tables; the existing air values (polarizability entry) agree"}
