@@ -4,6 +4,8 @@
 
 eos.bin      e [J/kg], p [Pa], ne [m^-3], dchi_eV on (log10_rho, log10_T, Y_met)
 species.bin  n_<species> [m^-3] for the oxides, N2/O2/NO and the first stages of each element (imaging, NP chemistry)
+opt.bin      nec_thin, nec_trap [W/m^3/sr] (lipsim.optics.props_ti) for the PLUTO radiative-loss term
+pop.bin      nQ_<El><z> = n_z / Q_z [m^-3] (z = 0, 1) for exact level populations in the imaging
 manifest.json  config, registry hash, code commit, failures, per-file SHA-256
 """
 from __future__ import annotations
@@ -25,8 +27,13 @@ SPECIES = ["TiO", "TiO2", "ALO", "VO", "N2", "O2", "NO", "Ti+0", "Ti+1", "Ti+2",
            "N+0", "N+1", "O+0", "O+1", "Ar+0"]
 
 
+POP = {"Ti": [0, 1], "Al": [0, 1], "V": [0, 1], "N": [0, 1], "O": [0, 1], "Ar": [0, 1]}
+OPT = ["nec_thin", "nec_trap"]
+
+
 def _row(args):
     from lipsim.eos import mixture_ti as mt
+    from lipsim.optics import props_ti as pt
     lrho, Y, lts = args
     out = []
     for lt in lts:
@@ -34,9 +41,17 @@ def _row(args):
             s = mt.equilibrium(10.0 ** lrho, 10.0 ** lt, float(Y))
             d = {"e": s.e, "p": s.p, "ne": s.ne, "dchi_eV": s.dchi_eV, "fail": 0.0}
             d.update({f"n_{k}": s.n.get(k, 0.0) for k in SPECIES})
+            d["nec_thin"] = pt.nec(s, "thin")
+            d["nec_trap"] = pt.nec(s, "trap")
+            for el, zs in POP.items():
+                for z in zs:
+                    q = s.Q[el][z] if (s.Q and el in s.Q) else 1.0
+                    d[f"nQ_{el}{z}"] = s.n.get(f"{el}+{z}", 0.0) / q
         except Exception:  # noqa: BLE001 - recorded as a failure, filled afterwards
             d = {"e": np.nan, "p": np.nan, "ne": np.nan, "dchi_eV": np.nan, "fail": 1.0}
             d.update({f"n_{k}": np.nan for k in SPECIES})
+            d.update({k: np.nan for k in OPT})
+            d.update({f"nQ_{el}{z}": np.nan for el, zs in POP.items() for z in zs})
         out.append(d)
     return out
 
@@ -100,10 +115,12 @@ def main(argv=None):
     a.out.mkdir(parents=True, exist_ok=True)
     write_bin(a.out / "eos.bin", axes, {k: f[k] for k in ("e", "p", "ne", "dchi_eV")})
     write_bin(a.out / "species.bin", axes, {f"n_{k}": f[f"n_{k}"] for k in SPECIES})
+    write_bin(a.out / "opt.bin", axes, {k: f[k] for k in OPT})
+    write_bin(a.out / "pop.bin", axes, {k: f[k] for k in f if k.startswith("nQ_")})
     repo = Path(__file__).resolve().parents[3]
     commit = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     man = {"config": cfg, "registry_sha256": params.registry_hash(), "code_commit": commit, "seconds": round(time.time() - t0, 1),
-           "failures": nfail, "monotone_repairs": nrep, "e_min": float(np.nanmin(f["e"])), "files": {fn: _sha(a.out / fn) for fn in ("eos.bin", "species.bin")}}
+           "failures": nfail, "monotone_repairs": nrep, "e_min": float(np.nanmin(f["e"])), "files": {fn: _sha(a.out / fn) for fn in ("eos.bin", "species.bin", "opt.bin", "pop.bin")}}
     (a.out / "manifest.json").write_text(json.dumps(man, indent=1, default=str))
     print(json.dumps({k: man[k] for k in ("seconds", "failures", "e_min")}))
 

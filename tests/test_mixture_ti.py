@@ -41,3 +41,11 @@ def test_oxygen_goes_to_TiO_when_metal_rich():
     s = mt.equilibrium(1.0, 1000.0, 0.5)
     N = mt.element_densities(1.0, 0.5)
     assert s.n["TiO"] > 0.9 * N["O"]
+
+
+def test_nec_positive_and_trap_below_thin():
+    from lipsim.optics import props_ti as pt
+    for Y in (0.0, 0.5, 1.0):
+        s = mt.equilibrium(0.1, 10000.0, Y)
+        thin, trap = pt.nec(s, "thin"), pt.nec(s, "trap")
+        assert thin > 0 and 0 < trap <= thin

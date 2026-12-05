@@ -116,6 +116,7 @@ class StateTi:
     u: float
     e: float
     dchi_eV: float
+    Q: dict = None   # element -> stage partition functions (truncated, ground-referenced), for line emission
 
 
 def _lse(v):
@@ -258,4 +259,5 @@ def equilibrium(rho: float, T: float, Y: float, max_outer: int = 30) -> StateTi:
     u_eV += 1.5 * ne * x
     p = (nh + ne) * K_B * T
     u = u_eV * EV
-    return StateTi(T, rho, Y, ne, n, p, u, u / rho, dchi)
+    Q = {e: _ladder(sps[e], T, ne, dchi)[1] for e in els}
+    return StateTi(T, rho, Y, ne, n, p, u, u / rho, dchi, Q)
