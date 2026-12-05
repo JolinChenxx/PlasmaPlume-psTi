@@ -26,3 +26,7 @@
 - 20:45 G1 v2 判定：两套 EOS 都不通过（d438fa3），数值检查全部通过。Codex 审核 #2 已处置（b00e501）。
 - 21:00 诊断：实验坑深落在"0.5 ns 时的移除深度"与"仍高于实测沸点的过热液层"之间；决策备忘 docs/DECISION_G1_20261206.md（A/B/C 三条路线，等用户选）。
 - 夜间后续（不需要用户决定）：P1 的 Ti6Al4V–空气 LTE 表（含氧化物），供 P2 使用。
+- 21:05 用户选 B，并批准推送 GitHub；私有仓库 JolinChenxx/PlasmaPlume-psTi 已建好，main/ws 已推送。
+- 21:35 PREREG A4（G1 之后的修订）：Cowan 离子模型（QEOS）+ Sackur–Tetrode 极限 + Lindemann 熔化线 + 气相电子配分函数（072dd4b）；A4.1 补两条：u = (1−y)² 和 κ<0 尾部（c5bea9f）。
+  A4 预测：T_b 3498 K（NASA 3635），ΔH 4.65 eV（4.24）；临界区偏离 Kerley（EOS-L：P_c 2.2 GPa，Z_c 0.66；EOS-H：P_c 3.5 GPa，Z_c 0.88）。
+- 21:50 G1（A4，v2 光学）扫描在本机运行，约 1 小时；工作站 Codex 克隆仓库并做审核 #3。
