@@ -199,3 +199,5 @@ psTi_Tc_cheng2009: {value: {Tc_K: 7500, rhoc_kg_m3: 1009}, unit: "-", grade: C, 
                     note: "literature spread only; not an input"}
 psTi_Tb_1bar: {value: 3560.0, unit: K, grade: C, source: "1-bar boiling point of Ti (CRC Handbook; the same 3560 K is used for Ti6Al4V by Cheng et al., Appl. Phys. A 95, 739 (2009), Table 1)", uncertainty: "±50 K (alloy: Al 2792 K, V 3680 K, minority)", date: 2026-12-05, verified: false,
                note: "comparison value for the EOS prediction only (not an anchor; PREREG_psTi A2)"}
+psTi_nk_1064: {value: {n: 3.50, k: 3.99}, unit: "1", grade: C, source: "1030 nm values (psTi_nk_1030) used at 1064 nm for the R1/R2 runs (PREREG_psTi A2 §5); Ti optical constants change by a few per cent between 1030 and 1064 nm", uncertainty: "n 3.35-3.7, k 3.4-4.2", date: 2026-12-05, verified: false,
+               note: "registered before the G1 comparison; R = 0.613, optical depth 21.2 nm at 1064 nm"}
