@@ -276,27 +276,19 @@ class LatticeEOS:
         inside = (V > vl) & (V < vg)
         phi_state = np.where(inside, (1 - x) * self.bin_phil[None, :] + x * self.bin_phig[None, :], self.phi_c(V))
         h = self.e_th(Tg) + phi_state / self.m - e[:, None]
-        T = np.empty_like(v)
-        p = np.empty_like(v)
-        xv = np.zeros_like(v)
-        two = np.zeros(v.shape, bool)
-        for i in range(len(v)):
-            hi = h[i]
-            k = np.where((hi[:-1] <= 0) & (hi[1:] > 0))[0]
-            if len(k) == 0:
-                T[i], p[i] = self.single_phase(rho[i], e[i])
-                continue
-            k = k[0]
-            w = -hi[k] / (hi[k + 1] - hi[k])
-            t = self.bin_T[k] + w * (self.bin_T[k + 1] - self.bin_T[k])
-            ps, vli, vgi = self.binodal(t)
-            if vli < v[i] < vgi:
-                T[i], p[i] = t, ps
-                xv[i] = (v[i] - vli) / (vgi - vli)
-                two[i] = True
-            else:
-                T[i], p[i] = self.single_phase(rho[i], e[i])
-                xv[i] = 1.0 if v[i] >= vgi else 0.0
+        cross = (h[:, :-1] <= 0) & (h[:, 1:] > 0)
+        has = cross.any(axis=1)
+        k = np.argmax(cross, axis=1)
+        rows = np.arange(len(v))
+        h0, h1 = h[rows, k], h[rows, k + 1]
+        w = np.where(has, -h0 / np.where(h1 - h0 != 0, h1 - h0, 1.0), 0.0)
+        t = self.bin_T[k] + w * (self.bin_T[k + 1] - self.bin_T[k])
+        ps, vli, vgi = self.binodal(t)
+        two = has & (vli < v) & (v < vgi)
+        Ts, psing = self.single_phase(rho, e)
+        T = np.where(two, t, Ts)
+        p = np.where(two, ps, psing)
+        xv = np.where(two, (v - vli) / (vgi - vli), np.where(has & (v >= vgi), 1.0, 0.0))
         return T, p, xv, two
 
     def summary(self) -> dict:
