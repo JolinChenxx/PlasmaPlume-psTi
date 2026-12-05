@@ -159,3 +159,20 @@ The directed-speed rule of A5 §3 is corrected from u = [2(h_peak − h_1bar)]^{
 - A finite layer expanding against the 1-bar ambient has kinetic energy e_peak − e_final − p_amb v_final = e_peak − h_final, by energy conservation.
 - The peak flow work p_peak v_peak (several GPa × v0, ~10% of the drop) is internal to the layer and must not be counted.
 - Found during the self-check while the first A build was running. That build was stopped and restarted; none of its output was used.
+
+### A6 (2026-12-06 01:35 UTC+8): blinding note and change of priority (user instruction)
+**What Claude was told (no image has been viewed by Claude):** the user, who has looked at the experimental images, reported that
+- at pulse n = 1 the plume is weak;
+- it becomes more pronounced over n = 2, 3, … and reaches a steady state;
+- the user suspects that the plume morphology is linked to the LIPSS formed on the surface.
+
+**Consequences for the blinding (§0):**
+- Any statement made from now on about the pulse-number dependence of the plume (weak at n = 1, growth, saturation) is **not blind**, and will be labelled so.
+- The quantitative n = 1 image metrics (§6) remain unseen. They stay blind, and the §6 reading rules are unchanged.
+
+**Change of priority (user):** until the images and metadata arrive, the work is organised around the experiment:
+1. the multi-pulse evolution (incubation, surface and absorptance change, LIPSS, crater accumulation);
+2. whether the ns-model ingredients carry over (in particular, a crater deep enough to shape the plume);
+3. an image-analysis pipeline for pulse-number series.
+
+The single-pulse source (A, A5) stays as the n = 1 input.
