@@ -1,33 +1,53 @@
 """Camera-style frame sequence figure for ps-Ti members (PREREG_psTi A8 §3; display only, no fitting).
 
     python scripts/p2/frames_figure.py --members M1=<dir>[,label] M2=<dir> ... --out fig.png
-           [--filter b] [--key sa_blur_baseline] [--norm member|shared] [--times 10,20,...] [--crop-um W,H]
+           [--filter b] [--mode sa|thin] [--defocus baseline|low|high] [--stages S2,S3] [--norm member|shared]
+           [--times 10,20,...] [--crop-um W,H]
 
-Each member dir holds img_S2/ and/or img_S3/ (lipsim.image.run_ti outputs: frames_<filter>.npz). Rows = members,
-columns = frame times. norm=member: each row scaled to its own series maximum (one gain per series, like the camera's
-8-bit rendering, §6); norm=shared: one absolute scale (log) for all rows. The target surface is the bottom edge.
+Each member dir holds img_<stage>/ (lipsim.image.run_ti outputs: frames_<filter>.npz). Per astra 1214-psTi-D:
+- one stage set per row (--stages, e.g. S2,S3 or S2c,S3c for the resolution member), duplicate delays rejected;
+- the UNBLURRED radiance of every stage is placed on one common detector canvas (surface at the bottom edge, axis at the
+  centre, size = the largest stage frame) and the declared defocus disk (registry defocus_um_scenarios) is applied there,
+  so S2 and S3 frames are blurred identically;
+- norm=member: one 8-bit gain per member row over all its frames (series maximum -> 255); norm=shared: one absolute log
+  scale for all rows (W m^-2 sr^-1).
 """
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
 
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
-def load_member(d: Path, filt: str, key: str):
+
+def load_member(d: Path, filt: str, mode: str, stages):
     ts, fr, um = [], [], None
-    for sub in ("img_S2", "img_S2c", "img_S3", "img_S3c"):
-        f = d / sub / f"frames_{filt}.npz"
+    for st in stages:
+        f = d / f"img_{st}" / f"frames_{filt}.npz"
         if not f.exists():
             continue
         z = np.load(f, allow_pickle=True)
-        k = key if key in z.files else key.replace("_blur_baseline", "")
-        for t, a in zip(z["t_ns"], z[k]):
+        for t, a in zip(z["t_ns"], z[mode]):
+            if any(abs(float(t) - u) < 1e-6 for u in ts):
+                raise ValueError(f"{d}: duplicate delay {t} ns across stages {stages}")
             ts.append(float(t))
             fr.append(np.asarray(a, float))
         um = float(z["um_per_px"])
     return ts, fr, um
+
+
+def canvas(frames, H, W):
+    out = []
+    for a in frames:
+        h, w = a.shape
+        c = np.zeros((H, W))
+        x0 = (W - w) // 2
+        c[H - h:, x0:x0 + w] = a          # surface row at the bottom, axis column centred (W, w odd)
+        out.append(c)
+    return out
 
 
 def crop(a, um, W_um, H_um):
@@ -43,7 +63,9 @@ def main(argv=None):
     ap.add_argument("--members", nargs="+", required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--filter", default="b")
-    ap.add_argument("--key", default="sa_blur_baseline")
+    ap.add_argument("--mode", default="sa", choices=["sa", "thin"])
+    ap.add_argument("--defocus", default="baseline")
+    ap.add_argument("--stages", default="S2,S3")
     ap.add_argument("--norm", default="member", choices=["member", "shared"])
     ap.add_argument("--times", default=None)
     ap.add_argument("--crop-um", default="600,450")
@@ -53,12 +75,23 @@ def main(argv=None):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib.colors import LogNorm
+    from lipsim import params as P
+    from lipsim.image import camera
+    defoc = float(P.get("defocus_um_scenarios")[a.defocus])
     Wc, Hc = (float(x) for x in a.crop_um.split(","))
     rows = []
     for spec in a.members:
         name, rest = spec.split("=", 1)
         path, _, label = rest.partition(",")
-        ts, fr, um = load_member(Path(path), a.filter, a.key)
+        stages = [s.strip() for s in (a.stages.split(";")[0]).split(",")]
+        if ":" in name:  # per-member stage override: M1c:S2c,S3c=dir
+            name, st = name.split(":", 1)
+            stages = st.split("+")
+        ts, fr, um = load_member(Path(path), a.filter, a.mode, stages)
+        if fr:
+            H = max(f.shape[0] for f in fr)
+            W = max(f.shape[1] for f in fr)
+            fr = [camera.blur(f, um, defoc) for f in canvas(fr, H, W)]
         rows.append((label or name, ts, fr, um))
     tsel = [float(x) for x in a.times.split(",")] if a.times else sorted({t for r in rows for t in r[1]})
     nr, nc = len(rows), len(tsel)
@@ -89,7 +122,8 @@ def main(argv=None):
                 ax.set_ylabel(label, fontsize=8)
                 ax.plot([ext[0] + 0.08 * Wc, ext[0] + 0.08 * Wc + 100], [0.9 * ext[3]] * 2, color="w", lw=2)
                 ax.text(ext[0] + 0.08 * Wc + 50, 0.93 * ext[3], "100 µm", color="w", fontsize=6, ha="center", va="bottom")
-    fig.suptitle(a.title or f"Synthetic side-view frames, filter {a.filter}, {a.key}, norm = {a.norm}", fontsize=10)
+    fig.suptitle(a.title or f"Synthetic side-view frames, filter {a.filter}, {a.mode}, defocus {a.defocus}, norm = {a.norm}",
+                 fontsize=10)
     fig.tight_layout()
     fig.savefig(a.out, dpi=150, facecolor="white")
     print(a.out)
