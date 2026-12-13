@@ -30,6 +30,7 @@ STAGES = {  # A8.1 §6 (frozen)
     "S3": {"cell": 2.0, "extent": 1200.0, "seg": "600", "tstop": 1000.0, "dbl": 2.5},
 }
 COARSE = {"S2": {"cell": 1.0}, "S3": {"cell": 4.0}}
+FINE = {"S2": {"cell": 0.25}, "S3": {"cell": 1.0}}   # A8.4: finer resolution member (suffix f)
 
 
 def done(d: Path) -> bool:
@@ -109,20 +110,22 @@ def main(argv=None):
     ap.add_argument("--launcher", default="")
     ap.add_argument("--tables", type=Path, default=None)
     ap.add_argument("--coarse", action="store_true")
+    ap.add_argument("--fine", action="store_true")
     ap.add_argument("--from-stage", default="S1")
     a = ap.parse_args(argv)
     m = a.member
-    logf = m / ("chain_log_coarse.json" if a.coarse else "chain_log.json")
+    sfx = "c" if a.coarse else ("f" if a.fine else "")
+    logf = m / ({"c": "chain_log_coarse.json", "f": "chain_log_fine.json"}.get(sfx, "chain_log.json"))
     log = json.loads(logf.read_text()) if logf.exists() else {}
     order = ["S1", "S2", "S3"]
     i0 = order.index(a.from_stage)
-    prev = m / (order[i0 - 1] + ("c" if a.coarse and i0 - 1 > 0 else "")) if i0 > 0 else m / "S1"  # A2 item 5
+    prev = m / (order[i0 - 1] + (sfx if i0 - 1 > 0 else "")) if i0 > 0 else m / "S1"  # A2 item 5
     for stg in order[i0:]:
-        d = m / (stg + ("c" if a.coarse and stg != "S1" else ""))
+        d = m / (stg + (sfx if stg != "S1" else ""))
         if stg != "S1" and not (d / "pluto.ini").exists():
             st = dict(STAGES[stg])
-            if a.coarse:
-                st.update(COARSE[stg])
+            if sfx:
+                st.update((COARSE if sfx == "c" else FINE)[stg])
             info = remap(prev, d, st, a.tables)
             log[f"{d.name}_remap"] = {"from": str(prev), "snap": info["snap"], "farfield": info["stdout"][-600:],
                                       "src_budget": budget(prev, info["snap"])}

@@ -274,3 +274,8 @@ Members T002 M7–M9.
 - Source A's release (semi_empirical.Release) treats a peak state recorded inside two-phase coexistence as homogeneous: T_equil inverts the homogeneous e(v, T) and the entropy is evaluated at the mean volume.
 - This affects T_f and the vapour fraction of such cells. The frozen P2 v1 members keep it, as a declared limitation of source A v1.
 - A two-phase fixed-(v, e) inversion is a follow-up and needs its own amendment.
+
+### A8.4 (2026-12-14 03:00 UTC+8): finer resolution member, after the coarse/standard comparison was seen
+- The G2 comparison (A8.1 §7) at 10–40 ns, filter b, self-absorbed, in focus, gives standard (0.5 µm) / coarse (1 µm) integrated radiance 1.18–1.24 and peak radiance 1.18–1.38. That exceeds the 5% criterion, so the frames are **not yet grid-converged**.
+- Numerical check only, no physics change: a finer member M1f is added, from the same M1 S1, with S2 at 0.25 µm and, if time allows, S3 at 1 µm.
+- The three resolutions are reported side by side. No extrapolated "converged" frame is constructed unless the three show a monotone trend; any such extrapolation is labelled as one.
