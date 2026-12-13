@@ -1,26 +1,26 @@
----
+﻿---
 id: T002
 title: P2 v2 single-pulse plume members (PLUTO MPI, staged S1-S3) and synthetic camera frames
 owner: codex
-status: ready
+status: running
 depends: []
 milestone: P2
 est_time: 4-6h wall (7 members x 8 ranks)
-started:
+started: 2026-12-13 20:35 UTC+8
 ---
 
 ## Goal
 Run the pre-registered single-pulse plume members (docs/PREREG_psTi.md A8 + A8.1) on the workstation with MPI and produce the synthetic camera frames. Deadline for frames: 2026-12-14 12:00 UTC+8 (user deadline 14:00).
 
 ## Inputs
-- Repository at commit ≥ the one that adds this card (branch ws). Python `D:\sim_tools\envs\lipsim\python.exe` (needs numpy, scipy, pyyaml, matplotlib, pillow; install user-level if missing).
+- Repository at commit 鈮?the one that adds this card (branch ws). Python `D:\sim_tools\envs\lipsim\python.exe` (needs numpy, scipy, pyyaml, matplotlib, pillow; install user-level if missing).
 - Run root: `D:\sim_runs\psTi\T002\`.
 
 ## Steps
-1. **Tables** (≈ 1–3 min on 48 workers):
+1. **Tables** (鈮?1鈥? min on 48 workers):
    - `python -m lipsim.tables.build_ti --config configs/tables/psTi_eos_v0.yaml --workers 48 --out D:\sim_runs\psTi\tables\psTi_tables_v1`
    - `python -m lipsim.tables.transport_ti --src D:\sim_runs\psTi\tables\psTi_tables_v1 --out D:\sim_runs\psTi\tables\psTi_tables_v1t2`
-   - **Check:** SHA-256 of eos.bin, species.bin and pop.bin must equal results/tables/psTi_tables_v1/manifest.json (eos 59e77022…, species 8d81c06c…, pop 76a5759d…). If they differ, report it (keep going with the workstation tables, but say so).
+   - **Check:** SHA-256 of eos.bin, species.bin and pop.bin must equal results/tables/psTi_tables_v1/manifest.json (eos 59e77022鈥? species 8d81c06c鈥? pop 76a5759d鈥?. If they differ, report it (keep going with the workstation tables, but say so).
 2. **Build PLUTO (MPI, conduction):** the same way the ns project builds its MPI pvte+tc executable on this machine (Windows adapters in third_party/pluto/windows).
    - `python scripts/build_pluto.py --problem pluto/lip --out D:\sim_runs\psTi\build\mpi_tc --platform windows --mpi --eos pvte --tc --extra-obj lip_tables.o lip_physics.o lip_glue.o --jobs 16`
    - Fix engineering issues (flags/paths) as needed and list them in the report.
@@ -43,7 +43,7 @@ Run the pre-registered single-pulse plume members (docs/PREREG_psTi.md A8 + A8.1
      - and `--run <member>\S3 --times-ns 50,60,80,100,120,150,200,250,300,400,500,600,700,800 --out <member>\img_S3` with the same options.
    - For M1c use S2c/S3c.
    - Copy into `results/T002/<id>/`: the quick-look PNGs, metrics CSVs, image_summary.json, chain_log.json and handoff_meta.json (each member < 3 MB; no npz, no .dbl).
-5. **Report:** tasks/T002.report.md (≤ 10-line summary + a table per member: stage wall times, chain_log mass/energy checks, frames produced). Handoff `handoff/to_claude/T002.md`.
+5. **Report:** tasks/T002.report.md (鈮?10-line summary + a table per member: stage wall times, chain_log mass/energy checks, frames produced). Handoff `handoff/to_claude/T002.md`.
    - Push early partial results: after M1 S3 imaging is done, push its results/T002/M1 and a short handoff `handoff/to_claude/T002-M1.md`, then continue.
 
 ## Acceptance criteria
