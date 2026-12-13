@@ -115,12 +115,13 @@ def pixel_row_matrix(z_edges, row_edges):
     return np.clip(hi - lo, 0.0, None)
 
 
-def to_pixel_rows(img_native, M):
+def to_pixel_rows(img_native, M, px=None):
     """Overlap-weighted mean of native-row radiance over each pixel row; rows outside the domain are zero.
     Returns image with row 0 = top of the frame."""
-    w = M.sum(1)
-    out = (M @ img_native) / np.where(w > 0, w, 1.0)[:, None]
-    out[w <= 0] = 0.0
+    # astra 1213-psTi-B item 5: divide by the full pixel height (zero radiance outside the domain), so a partially
+    # covered top row is not brightened
+    h = np.full(M.shape[0], px) if px is not None else M.sum(1)
+    out = (M @ img_native) / np.where(h > 0, h, 1.0)[:, None]
     return out[::-1]
 
 
@@ -159,7 +160,7 @@ def _snapshot_images(args):
             for m in img:
                 for k in img[m]:
                     res[m][k][zrows] = img[m][k]
-        out[fname] = {m: {k: to_pixel_rows(res[m][k], M) for k in res[m]} for m in res}
+        out[fname] = {m: {k: to_pixel_rows(res[m][k], M, px) for k in res[m]} for m in res}
     return nfile, out, used, time.monotonic() - t0
 
 
@@ -168,7 +169,7 @@ def gate_frames(snap_t, stacks, t0, width):
     """Mean over [t0, t0 + width]: exact piecewise-linear integral when snapshots bracket the gate, else the trapezoid
     over the snapshots inside (≥ 2), else None. Returns (frame or None, mode)."""
     ts = np.asarray(snap_t, float)
-    eps = 1e-12 * max(1.0, abs(t0) * 1e9)  # num (float guard, s)
+    eps = 1e-6 * width  # num (float guard, s; astra 1213-psTi-B item 2: was up to 0.8 ns at 800 ns)
     if len(ts) >= 2 and ts[0] <= t0 + eps and ts[-1] >= t0 + width - eps:
         lo = max(int(np.searchsorted(ts, t0 + eps, "right")) - 1, 0)
         hi = min(int(np.searchsorted(ts, t0 + width - eps, "left")), len(ts) - 1)
@@ -184,7 +185,7 @@ def gate_frames(snap_t, stacks, t0, width):
 
 def _gate_need(snap_t, t0, width):
     ts = np.asarray(snap_t, float)
-    eps = 1e-12 * max(1.0, abs(t0) * 1e9)  # num
+    eps = 1e-6 * width  # num (float guard, s)
     need = {k for k, t in enumerate(ts) if t0 - eps <= t <= t0 + width + eps}
     before = np.where(ts < t0 - eps)[0]
     after = np.where(ts > t0 + width + eps)[0]

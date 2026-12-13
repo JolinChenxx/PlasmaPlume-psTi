@@ -345,7 +345,9 @@ def band_image(r_edges, rho, T, Y, tables: TablesTi, filt, x, modes=("thin", "sa
         kc_row = kc_n[iz]
         jl_row = st.jl[:, iz]                                        # [nl, nr]
         emit = jc_band[iz] + jl_row.sum(0)
-        act = (emit > 1e-15 * emit.max()) | (kc_row.max(1) * r_dom > 1e-12)  # num (negligible emission / depth)
+        # astra 1213-psTi-B item 1: shells are kept if they emit OR absorb (continuum or line-centre opacity)
+        kl_row = (st.kint[:, iz] / (np.sqrt(2 * np.pi) * np.maximum(st.sig[:, iz], 1e-30))).max(0) if len(bl) else 0.0
+        act = (emit > 1e-15 * emit.max()) | (kc_row.max(1) * r_dom > 1e-12) | (kl_row * r_dom > 1e-12)  # num
         if not act.any():
             continue
         jlast = int(np.where(act)[0][-1]) + 1
@@ -374,10 +376,20 @@ def band_image(r_edges, rho, T, Y, tables: TablesTi, filt, x, modes=("thin", "sa
         kpk = ki / (np.sqrt(2 * np.pi) * sg)                         # peak line opacity per cell
         kc_l = kappa_cont(bl.wl[:, None], Ti[None], ne_r[None], ions_r)  # continuum at each line [nl, jlast]
         tau0 = kpk.max(1) * chord
-        use = (lp > 0) & (bl.wl >= lmin) & (bl.wl <= lmax)
+        # astra 1213-psTi-B item 1: a line is used if it emits OR absorbs; no line is dropped for weak emission; a line is
+        # "thin" (thin value kept, O(τ)) only if its own centre depth, the continuum depth AND the depth of every
+        # overlapping non-thin line are below TAU_THIN
+        use = ((lp > 0) | (tau0 >= TAU_THIN)) & (bl.wl >= lmin) & (bl.wl <= lmax)
         thin = use & (tau0 < TAU_THIN) & (kc_l.max(1) * chord < TAU_THIN)
-        exc = thin_rays[thin].sum(0)                                 # optically thin lines: thin to O(τ)
-        exact = np.where(use & ~thin & (lp >= RT_MIN * lp.sum()))[0]  # weaker non-thin lines are dropped
+        thick = np.where(use & ~thin)[0]
+        if len(thick) and thin.any():
+            sgmax = sg.max(1)
+            span_k = sgmax[thick] * np.maximum(NSIG_MIN, np.sqrt(2.0 * np.log(np.maximum(tau0[thick], 1.0) / TAU_WING)))
+            for i in np.where(thin)[0]:
+                if np.any(np.abs(bl.wl[thick] - bl.wl[i]) < span_k + NSIG_MIN * sgmax[i]):
+                    thin[i] = False                                  # blended with an optically thick line
+        exc = thin_rays[thin].sum(0)                                 # optically thin, unblended lines: thin to O(τ)
+        exact = np.where(use & ~thin)[0]
         cand = []
         for i in exact:
             rel = (jlr[i] >= REL_CUT * jlr[i].max()) | (kpk[i] >= REL_CUT * kpk[i].max())

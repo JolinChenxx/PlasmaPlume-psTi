@@ -214,3 +214,26 @@ def test_run_ti_end_to_end_on_synthetic_pluto_dir(tmp_path, tab):
     for name in ("metrics_a_sa_low.csv", "metrics_a_thin_baseline.csv", "quicklook_sa_low_log.png",
                  "quicklook_sa_baseline_8bit.png", "image_summary.json"):
         assert (out / name).exists(), name
+
+
+def test_gate_bracket_late_times():
+    """astra 1213-psTi-B item 2: samples 799, 800.5, 805, 810 ns with values 0, 1, 0, 0 -> 0.26667 over [800, 810]."""
+    from lipsim.image.run_ti import gate_frames
+    ts = np.array([799.0, 800.5, 805.0, 810.0]) * 1e-9
+    st = [np.array([v]) for v in (0.0, 1.0, 0.0, 0.0)]
+    f, mode = gate_frames(ts, st, 800e-9, 10e-9)
+    assert mode == "exact"
+    assert abs(float(f[0]) - 0.266667) < 1e-5
+
+
+def test_cool_absorbing_annulus_reduces_sa():
+    """astra 1213-psTi-B item 1: a hot core behind a cool absorbing annulus must be absorbed in the sa image."""
+    import lipsim.image.forward_ti as fw
+    tab = fw.TablesTi(TABLES)
+    r_edges = np.linspace(0, 40e-6, 41)
+    T = np.where(np.arange(40) < 10, 9000.0, 3500.0)[None, :]
+    rho = np.where(np.arange(40) < 10, 0.5, 30.0)[None, :]
+    Y = np.ones_like(rho)
+    x = np.array([0.0])
+    img = fw.band_image(r_edges, rho, T, Y, tab, (510.0, 12.0), x)
+    assert img["sa"]["total"][0, 0] < img["thin"]["total"][0, 0]

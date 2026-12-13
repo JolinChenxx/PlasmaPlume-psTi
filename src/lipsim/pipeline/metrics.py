@@ -137,6 +137,8 @@ def decay_time(t_ns, L, t0: float = 300.0, t1: float = 630.0) -> tuple[float, fl
     resid = z - (k * x + intercept)
     n = x.size
     se_k = np.sqrt(float(np.dot(resid, resid)) / max(n - 2, 1) / sxx)
+    if k == 0.0:  # astra 1213-psTi-B item 5: constant light curve -> undefined decay time
+        return float("nan"), float("nan")
     tau = -1.0 / k
     return float(tau), float(se_k / k ** 2)
 
