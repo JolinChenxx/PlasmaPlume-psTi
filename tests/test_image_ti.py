@@ -237,3 +237,29 @@ def test_cool_absorbing_annulus_reduces_sa():
     x = np.array([0.0])
     img = fw.band_image(r_edges, rho, T, Y, tab, (510.0, 12.0), x)
     assert img["sa"]["total"][0, 0] < img["thin"]["total"][0, 0]
+
+
+def test_annulus_line_opacity_absorbs_core():
+    """astra 1213-psTi-B2: the same hot core, with a cool absorbing Ti annulus vs with ambient air instead of it; the
+    self-absorbed/thin ratio must drop when the annulus is present (foreground line absorption is not discarded)."""
+    import lipsim.image.forward_ti as fw
+    tab = fw.TablesTi(TABLES)
+    r_edges = np.linspace(0, 40e-6, 41)
+    core = np.arange(40) < 10
+    x = np.array([0.0])
+    ratios = []
+    for annulus in (True, False):
+        T = np.where(core, 9000.0, 3500.0 if annulus else 300.0)[None, :]
+        rho = np.where(core, 0.5, 30.0 if annulus else 1.2)[None, :]
+        Y = np.where(core, 1.0, 1.0 if annulus else 0.0)[None, :]
+        img = fw.band_image(r_edges, rho, T, Y, tab, (510.0, 12.0), x)
+        ratios.append(img["sa"]["total"][0, 0] / img["thin"]["total"][0, 0])
+    assert ratios[0] < ratios[1]
+
+
+def test_decay_time_flat_curve():
+    from lipsim.pipeline import metrics as mt
+    t = np.array([300, 310, 311, 312, 324, 331, 350], float)
+    y = np.full_like(t, 11.0)
+    res = mt.decay_time(t, y)
+    assert all(np.isnan(v) for v in res)

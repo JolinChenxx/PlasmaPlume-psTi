@@ -366,8 +366,8 @@ def band_image(r_edges, rho, T, Y, tables: TablesTi, filt, x, modes=("thin", "sa
         jlr = jl_row[:, :jlast]
         thin_rays = jlr @ (2 * dsr).T                                # [nl, nray] thin line radiance
         lp = thin_rays.sum(1)                                        # thin power per line (sum over rays)
-        if lp.sum() <= 0:
-            continue
+        # astra 1213-psTi-B2: no early exit on zero line emission; absorption-only rows go through the opacity-aware
+        # selector below (lines that only absorb the continuum are kept)
         Ti = T[iz, :jlast]
         ne_r = st.ne[iz, :jlast]
         ions_r = [(Z, chi, n[iz, :jlast]) for Z, chi, n in st.ions]

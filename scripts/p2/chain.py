@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shlex
 import subprocess
 import sys
@@ -81,7 +82,9 @@ def remap(src: Path, dst: Path, st: dict, tables: Path | None) -> dict:
         cmd = [sys.executable, str(REPO / "scripts/farfield_setup.py"), str(src), "--tables", str(tables or src / "lip_tables"),
                "--out", str(dst), "--snap", str(n), "--cell-um", str(st["cell"]), "--extent-um", str(st["extent"]),
                "--seg-edges-um", st["seg"], "--tstop-ns", str(st["tstop"]), "--dbl-dt-ns", str(st["dbl"])]
-        r = subprocess.run(cmd, capture_output=True, text=True)
+        env = dict(os.environ)
+        env["PYTHONPATH"] = str(REPO / "src") + os.pathsep + env.get("PYTHONPATH", "")  # farfield_setup imports lipsim
+        r = subprocess.run(cmd, capture_output=True, text=True, env=env)
         last = r
         if r.returncode == 0:
             return {"snap": n, "stdout": r.stdout}

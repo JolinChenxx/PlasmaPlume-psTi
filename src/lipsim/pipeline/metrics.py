@@ -125,6 +125,8 @@ def decay_time(t_ns, L, t0: float = 300.0, t1: float = 630.0) -> tuple[float, fl
     # Centered two-parameter OLS (ns port): algebraically identical to lstsq([t, 1], ln L), without the LAPACK path
     # that failed on the workstation.
     x = t[sel]
+    if np.ptp(y[sel]) == 0:  # astra 1213-psTi-B2: constant light curve -> undefined decay time (no rounding slope)
+        return float("nan"), float("nan")
     z = np.log(y[sel])
     x_mean = float(x.mean())
     z_mean = float(z.mean())
