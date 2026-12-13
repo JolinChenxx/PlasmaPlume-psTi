@@ -37,7 +37,16 @@ def done(d: Path) -> bool:
 
 
 def run(d: Path, exe: str, launcher: str):
-    cmd = shlex.split(launcher) + [exe, "-no-x3par"] if launcher else [exe, "-no-x3par"]
+    launch = shlex.split(launcher) if launcher else []
+    cmd = launch + [exe, "-no-x3par"]
+    # LipSource requires full z columns on each rank. Match PLUTO's radial
+    # decomposition to the MPI rank count, leaving the z decomposition at 1.
+    for flag in ("-n", "-np"):
+        if flag in launch:
+            i = launch.index(flag)
+            if i + 1 < len(launch) and launch[i + 1].isdigit():
+                cmd += ["-dec", launch[i + 1], "1"]
+                break
     with open(d / "run.out", "w") as f:
         r = subprocess.run(cmd, cwd=d, stdout=f, stderr=subprocess.STDOUT)
     if r.returncode != 0 or not done(d):
