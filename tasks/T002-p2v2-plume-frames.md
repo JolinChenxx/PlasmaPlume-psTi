@@ -1,8 +1,8 @@
----
+﻿---
 id: T002
 title: P2 v2 single-pulse plume members (PLUTO MPI, staged S1-S3) and synthetic camera frames
 owner: codex
-status: ready
+status: running
 depends: []
 milestone: P2
 est_time: 4-6h wall (7 members x 8 ranks)
@@ -13,7 +13,7 @@ started: 2026-12-13 20:35 UTC+8
 Run the pre-registered single-pulse plume members (docs/PREREG_psTi.md A8 + A8.1) on the workstation with MPI and produce the synthetic camera frames. Deadline for frames: 2026-12-14 12:00 UTC+8 (user deadline 14:00).
 
 ## Inputs
-- Repository at commit 鈮?the one that adds this card (branch ws). Python `D:\sim_tools\envs\lipsim\python.exe` (needs numpy, scipy, pyyaml, matplotlib, pillow; install user-level if missing).
+- Repository at commit 閳?the one that adds this card (branch ws). Python `D:\sim_tools\envs\lipsim\python.exe` (needs numpy, scipy, pyyaml, matplotlib, pillow; install user-level if missing).
 - Run root: `D:\sim_runs\psTi\T002\`.
 
 ## Steps
@@ -38,7 +38,7 @@ Run the pre-registered single-pulse plume members (docs/PREREG_psTi.md A8 + A8.1
    | M8 | `--P 10 --w0 27 --fu 1` (added, queued) |
    | M9 | `--P 30 --w0 32 --fu 1` (added, queued) |
 
-   Use all free physical cores (user, 2026-12-13 21:00): 30 mW members may take 12–16 ranks when cores are free.
+   Use all free physical cores (user, 2026-12-13 21:00): 30 mW members may take 12鈥?6 ranks when cores are free.
 
    - Chain for each: `python scripts/p2/chain.py D:\sim_runs\psTi\T002\<id> --pluto D:\sim_runs\psTi\build\mpi_tc\pluto.exe --launcher "mpiexec -n 8"`.
    - **Resolution member M1c:** after M1's S1 is done, `python scripts/p2/chain.py D:\sim_runs\psTi\T002\M1 --pluto ... --launcher "mpiexec -n 8" --coarse --from-stage S2`. It writes S2c/S3c next to S2/S3.
@@ -48,7 +48,7 @@ Run the pre-registered single-pulse plume members (docs/PREREG_psTi.md A8 + A8.1
      - and `--run <member>\S3 --times-ns 50,60,80,100,120,150,200,250,300,400,500,600,700,800 --out <member>\img_S3` with the same options.
    - For M1c use S2c/S3c.
    - Copy into `results/T002/<id>/`: the quick-look PNGs, metrics CSVs, image_summary.json, chain_log.json and handoff_meta.json (each member < 3 MB; no npz, no .dbl).
-5. **Report:** tasks/T002.report.md (鈮?10-line summary + a table per member: stage wall times, chain_log mass/energy checks, frames produced). Handoff `handoff/to_claude/T002.md`.
+5. **Report:** tasks/T002.report.md (閳?10-line summary + a table per member: stage wall times, chain_log mass/energy checks, frames produced). Handoff `handoff/to_claude/T002.md`.
    - Push early partial results: after M1 S3 imaging is done, push its results/T002/M1 and a short handoff `handoff/to_claude/T002-M1.md`, then continue.
 
 ## Acceptance criteria
