@@ -309,12 +309,13 @@ def main(argv=None):
     imgs, used, tsnap = {}, {}, {}
     n_jobs = len(jobs)
     if a.workers > 1 and n_jobs > 1:
-        import multiprocessing as mp
-        from concurrent.futures import ProcessPoolExecutor, as_completed
+        # Threads share the immutable table/grid state and avoid Windows spawn/ProcessPool
+        # failures observed on the 64-rank workstation. SciPy/NumPy kernels release the GIL.
+        from concurrent.futures import ThreadPoolExecutor, as_completed
         for ev in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
             os.environ.setdefault(ev, "1")
-        with ProcessPoolExecutor(a.workers, mp_context=mp.get_context("spawn"), initializer=_init_worker,
-                                 initargs=(str(a.tables), str(a.run), units, a.T_source)) as ex:
+        _init_worker(str(a.tables), str(a.run), units, a.T_source)
+        with ThreadPoolExecutor(max_workers=a.workers) as ex:
             futs = [ex.submit(_snapshot_images, j) for j in jobs]
             for done, fut in enumerate(as_completed(futs), 1):
                 n, out, u, dt = fut.result()
