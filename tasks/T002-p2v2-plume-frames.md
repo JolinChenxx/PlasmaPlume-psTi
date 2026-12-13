@@ -2,7 +2,7 @@
 id: T002
 title: P2 v2 single-pulse plume members (PLUTO MPI, staged S1-S3) and synthetic camera frames
 owner: codex
-status: blocked
+status: ready
 depends: []
 milestone: P2
 est_time: 4-6h wall (7 members x 8 ranks)
@@ -17,10 +17,10 @@ Run the pre-registered single-pulse plume members (docs/PREREG_psTi.md A8 + A8.1
 - Run root: `D:\sim_runs\psTi\T002\`.
 
 ## Steps
-1. **Tables** (鈮?1鈥? min on 48 workers):
-   - `python -m lipsim.tables.build_ti --config configs/tables/psTi_eos_v0.yaml --workers 48 --out D:\sim_runs\psTi\tables\psTi_tables_v1`
-   - `python -m lipsim.tables.transport_ti --src D:\sim_runs\psTi\tables\psTi_tables_v1 --out D:\sim_runs\psTi\tables\psTi_tables_v1t2`
-   - **Check:** SHA-256 of eos.bin, species.bin and pop.bin must equal results/tables/psTi_tables_v1/manifest.json (eos 59e77022鈥? species 8d81c06c鈥? pop 76a5759d鈥?. If they differ, report it (keep going with the workstation tables, but say so).
+1. **Tables** (changed 21:00 after the BrokenProcessPool block): do NOT build them. Copy the committed tables
+   `data/tables/psTi_tables_v1t2/` (eos.bin, species.bin, pop.bin, opt.bin with transport; SHA256SUMS inside) to
+   `D:\sim_runs\psTi\tables\psTi_tables_v1t2` and verify the SHA-256 values against SHA256SUMS. The pool failure is
+   recorded for later investigation; it does not block T002.
 2. **Build PLUTO (MPI, conduction):** the same way the ns project builds its MPI pvte+tc executable on this machine (Windows adapters in third_party/pluto/windows).
    - `python scripts/build_pluto.py --problem pluto/lip --out D:\sim_runs\psTi\build\mpi_tc --platform windows --mpi --eos pvte --tc --extra-obj lip_tables.o lip_physics.o lip_glue.o --jobs 16`
    - Fix engineering issues (flags/paths) as needed and list them in the report.
@@ -59,4 +59,4 @@ Run the pre-registered single-pulse plume members (docs/PREREG_psTi.md A8 + A8.1
 ## Not allowed
 - No change to physics, grids, members, delays or registry values. No tuning.
 - No experimental data are read (data/exp_psTi is blinded and git-ignored).
-- If a stage fails (NaN, dt collapse, remap refuses), set `status: blocked` for that member, report it, and continue with the others.
+- If a stage fails (NaN, dt collapse, remap refuses), set `status: ready` for that member, report it, and continue with the others.

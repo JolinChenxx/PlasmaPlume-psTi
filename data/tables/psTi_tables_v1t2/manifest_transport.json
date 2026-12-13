@@ -1,0 +1,32 @@
+{
+ "source_tables": "runs/tables/psTi_tables_v1",
+ "added_fields": [
+  "kappa",
+  "D_cuair",
+  "dh_dY"
+ ],
+ "registry": [
+  "psTi_sigma_en_metal",
+  "psTi_hs_diameter",
+  "psTi_atomic_weights",
+  "sigma_en_air",
+  "hs_diameter",
+  "kappa_e_model",
+  "kappa_h_model",
+  "diff_cuair_model"
+ ],
+ "Z_RES": 2.0,
+ "dh_dY_counts": {
+  "central": 116964,
+  "one_sided": 28864,
+  "none": 318
+ },
+ "q_res_frac_max_T_le_30kK": 0.9999995396676767,
+ "q_res_frac_max_all": 1.0,
+ "files": {
+  "eos.bin": "59e77022a6842fb3e691160dcac6a638b2f81b40125c2ed25c87ad50fb8e212e",
+  "species.bin": "8d81c06c3c9f19ff3583b5355cfc6203ffda7a5dd4e55bf26f06673a644f5485",
+  "pop.bin": "76a5759d1f61ab1601f8604b6050a454716f60b4f8eefb6ca87029cd2bc09623",
+  "opt.bin": "b7339df8d69f74369bc25c775c075c38f9083193a3a34ee595acdbef4f989b60"
+ }
+}
