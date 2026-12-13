@@ -1,0 +1,53 @@
+{
+ "S2f_remap": {
+  "from": "D:\\sim_runs\\psTi\\T002\\M1\\S1",
+  "snap": 18,
+  "farfield": "mass: before 1.629135e+07 after 1.629135e+07 rel +0.00e+00\nenergy: before 4.494457e+12 after 4.494457e+12 rel +2.22e-16\nexcess energy over ambient (source): 1.085604e+12; target: 1.085604e+12\nt0 = 5.0 ns, target grid 1200 x 1200, max dp/p 3.318e+02\nwrote D:\\sim_runs\\psTi\\T002\\M1\\S2f\n",
+  "src_budget": {
+   "t_ns": 5.0,
+   "snap": 18,
+   "M_met": 2.419771194770913e-13,
+   "Pz": 1.0142581917913673e-09,
+   "M": 1.6943447971472453e-12,
+   "E_excess_J": 6.821051804648251e-06,
+   "E_total_J": 7.125669809939506e-06
+  }
+ },
+ "S2f_first": {
+  "t_ns": 5.0,
+  "snap": 0,
+  "M_met": 2.419771194770913e-13,
+  "Pz": 1.0142581917913673e-09,
+  "M": 1.0236157945565982e-10,
+  "E_excess_J": 6.8210220921797375e-06,
+  "E_total_J": 2.8239475589221134e-05
+ },
+ "S2f_last": {
+  "t_ns": 50.0,
+  "snap": 18,
+  "M_met": 2.419771194770927e-13,
+  "Pz": 1.0594370823357015e-09,
+  "M": 1.0236157945565982e-10,
+  "E_excess_J": 6.817396187314612e-06,
+  "E_total_J": 2.823584968435601e-05
+ },
+ "S2f_transition_check": {
+  "M_met": 0.0,
+  "Pz": 0.0,
+  "E_excess_J": -4.355995140370439e-06
+ },
+ "S3f_remap": {
+  "from": "D:\\sim_runs\\psTi\\T002\\M1\\S2f",
+  "snap": 18,
+  "farfield": "mass: before 1.040220e+09 after 1.040220e+09 rel +2.22e-16\nenergy: before 2.192516e+14 after 2.192516e+14 rel +0.00e+00\nexcess energy over ambient (source): 1.085022e+12; target: 1.085022e+12\nt0 = 50.0 ns, target grid 900 x 900, max dp/p 4.697e+01\nwrote D:\\sim_runs\\psTi\\T002\\M1\\S3f\n",
+  "src_budget": {
+   "t_ns": 50.0,
+   "snap": 18,
+   "M_met": 2.419771194770927e-13,
+   "Pz": 1.0594370823357015e-09,
+   "M": 1.0236157945565982e-10,
+   "E_excess_J": 6.817396187314612e-06,
+   "E_total_J": 2.823584968435601e-05
+  }
+ }
+}
