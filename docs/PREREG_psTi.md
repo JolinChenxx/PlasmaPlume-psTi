@@ -279,3 +279,4 @@ Members T002 M7–M9.
 - The G2 comparison (A8.1 §7) at 10–40 ns, filter b, self-absorbed, in focus, gives standard (0.5 µm) / coarse (1 µm) integrated radiance 1.18–1.24 and peak radiance 1.18–1.38. That exceeds the 5% criterion, so the frames are **not yet grid-converged**.
 - Numerical check only, no physics change: a finer member M1f is added, from the same M1 S1, with S2 at 0.25 µm and, if time allows, S3 at 1 µm.
 - The three resolutions are reported side by side. No extrapolated "converged" frame is constructed unless the three show a monotone trend; any such extrapolation is labelled as one.
+- A8.4 addendum (03:55): the workstation has 32 idle cores, so the same finer member is also run at 10 mW (M2f, from M2 S1). Numerical check only.
