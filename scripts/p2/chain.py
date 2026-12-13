@@ -5,8 +5,8 @@
                                [--from-stage S2]
 
 <member_dir>/S1 must already exist (scripts/p2/setup_ti.py). Each stage runs in <member_dir>/<stage>; a stage whose run.out
-ends with "Done" is not rerun. Between stages scripts/farfield_setup.py remaps the last snapshot that passes its
-undisturbed-boundary test (stepping back one snapshot at a time) and the metal mass, z-momentum and total energy before and
+ends with "Done" is not rerun. Between stages scripts/farfield_setup.py remaps the last snapshot (the frozen transition
+time); if it fails the undisturbed-boundary test the chain stops (A8.1 §5) and the metal mass, z-momentum and total energy before and
 after are written to <member_dir>/chain_log.json.
 """
 from __future__ import annotations
@@ -68,7 +68,7 @@ def budget(d: Path, n: int | None = None) -> dict:
 def remap(src: Path, dst: Path, st: dict, tables: Path | None) -> dict:
     g_idx = pluto.read_index(src / "dbl.out")
     last = None
-    for n in [i[0] for i in g_idx][::-1]:
+    for n in [g_idx[-1][0]]:  # astra 1213-psTi-C major 2: only the frozen transition snapshot (A8.1 §5); no stepping back
         cmd = [sys.executable, str(REPO / "scripts/farfield_setup.py"), str(src), "--tables", str(tables or src / "lip_tables"),
                "--out", str(dst), "--snap", str(n), "--cell-um", str(st["cell"]), "--extent-um", str(st["extent"]),
                "--seg-edges-um", st["seg"], "--tstop-ns", str(st["tstop"]), "--dbl-dt-ns", str(st["dbl"])]

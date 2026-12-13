@@ -71,7 +71,7 @@ def deposit(rings: list, profiles: list, r_edges: np.ndarray, z_edges: np.ndarra
         hi = np.clip(r_edges[1:], a, b)
         wr = (hi**2 - lo**2) / (b * b - a * a)
         z = P["u"] * t_h
-        iz = np.searchsorted(z_edges, z) - 1
+        iz = np.searchsorted(z_edges, z, side="right") - 1  # z = 0 (resting parcel) -> first cell (astra 1213-psTi-C minor)
         mv = P["x"] * P["dmu"] * area
         mc = (1 - P["x"]) * P["dmu"] * area
         tot["Mv"] += mv.sum()

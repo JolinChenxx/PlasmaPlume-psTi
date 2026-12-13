@@ -269,3 +269,8 @@ The user asked for all workstation cores to be used. The spare capacity goes to 
 - w0 = 27 µm at 10 mW;
 - w0 = 32 µm at 30 mW.
 Members T002 M7–M9.
+
+### A8.3 (2026-12-13 21:10 UTC+8): limitation recorded from astra 1213-psTi-C, no result seen
+- Source A's release (semi_empirical.Release) treats a peak state recorded inside two-phase coexistence as homogeneous: T_equil inverts the homogeneous e(v, T) and the entropy is evaluated at the mean volume.
+- This affects T_f and the vapour fraction of such cells. The frozen P2 v1 members keep it, as a declared limitation of source A v1.
+- A two-phase fixed-(v, e) inversion is a follow-up and needs its own amendment.

@@ -1,7 +1,7 @@
 """Stage-S1 run directory for the ps-Ti single-pulse plume (PREREG_psTi A8 §1–2).
 
     python scripts/p2/setup_ti.py --P 30 --w0 31 --fu 1 --out runs/p2/P30_w31_fu1/S1 \
-        [--tables runs/tables/psTi_tables_v1t] [--member L] [--nec thin|trap]
+        [--tables runs/tables/psTi_tables_v1t2] [--member L] [--nec thin|trap]
         [--r-um 80 --dr-um 0.4 --z-um 60 --dz-um 0.05] [--tstop-ns 5] [--dbl-ns 0.25]
 
 Writes, in --out:
@@ -136,7 +136,7 @@ def main(argv=None):
     ap.add_argument("--fu", type=float, default=1.0)
     ap.add_argument("--member", default="L")
     ap.add_argument("--nec", default="thin", choices=["thin", "trap"])
-    ap.add_argument("--tables", type=Path, default=REPO / "runs/tables/psTi_tables_v1t")
+    ap.add_argument("--tables", type=Path, default=REPO / "runs/tables/psTi_tables_v1t2")  # A8.1 tables (astra 1213-psTi-C major 3)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--r-um", type=float, default=80.0)
     ap.add_argument("--dr-um", type=float, default=0.4)
