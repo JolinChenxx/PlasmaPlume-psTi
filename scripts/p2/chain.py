@@ -33,8 +33,14 @@ COARSE = {"S2": {"cell": 1.0}, "S3": {"cell": 4.0}}
 
 
 def done(d: Path) -> bool:
-    f = d / "run.out"
-    return f.exists() and "Done" in f.read_text(errors="ignore")[-2000:]
+    # On Windows MPI, PLUTO may send its completion banner to a rank log
+    # rather than the redirected launcher stdout. Accept either canonical
+    # stream, but require the banner at the tail of a log.
+    logs = [d / "run.out", *d.glob("pluto.*.log")]
+    for f in logs:
+        if f.exists() and "Done" in f.read_text(errors="ignore")[-2000:]:
+            return True
+    return False
 
 
 def run(d: Path, exe: str, launcher: str):
