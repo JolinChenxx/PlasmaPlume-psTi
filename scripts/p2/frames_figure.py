@@ -35,7 +35,13 @@ def load_member(d: Path, filt: str, mode: str, stages):
                 raise ValueError(f"{d}: duplicate delay {t} ns across stages {stages}")
             ts.append(float(t))
             fr.append(np.asarray(a, float))
-        um = float(z["um_per_px"])
+        u = float(z["um_per_px"])
+        if um is not None and abs(u - um) > 1e-9:  # astra 1214-psTi-E: reject mixed pixel scales
+            raise ValueError(f"{d}: stages have different um_per_px ({um} vs {u})")
+        um = u
+    missing = [st for st in stages if not (d / f"img_{st}" / f"frames_{filt}.npz").exists()]
+    if missing:
+        print(f"warning: {d}: requested stages without frames: {missing}")
     return ts, fr, um
 
 
@@ -84,7 +90,7 @@ def main(argv=None):
         name, rest = spec.split("=", 1)
         path, _, label = rest.partition(",")
         stages = [s.strip() for s in (a.stages.split(";")[0]).split(",")]
-        if ":" in name:  # per-member stage override: M1c:S2c,S3c=dir
+        if ":" in name:  # per-member stage override: M1c:S2c+S3c=dir
             name, st = name.split(":", 1)
             stages = st.split("+")
         ts, fr, um = load_member(Path(path), a.filter, a.mode, stages)

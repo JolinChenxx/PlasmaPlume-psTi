@@ -114,6 +114,8 @@ def main(argv=None):
     ap.add_argument("--from-stage", default="S1")
     a = ap.parse_args(argv)
     m = a.member
+    if a.coarse and a.fine:
+        raise SystemExit("--coarse and --fine are mutually exclusive")  # astra 1214-psTi-E
     sfx = "c" if a.coarse else ("f" if a.fine else "")
     logf = m / ({"c": "chain_log_coarse.json", "f": "chain_log_fine.json"}.get(sfx, "chain_log.json"))
     log = json.loads(logf.read_text()) if logf.exists() else {}
