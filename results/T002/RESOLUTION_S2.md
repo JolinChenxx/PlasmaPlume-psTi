@@ -14,3 +14,5 @@ Reading:
 - A Richardson-type estimate puts the grid-converged sa brightness about 20% above the fine member. This is labelled as an estimate (A8.4), not used as a result.
 - **Plume shape and front position are stable across the three grids.** The front differs by ≤ one camera pixel (10.7 µm) at every delay.
 - The plume is optically thick in band b: sa/thin ≈ 1/40 at these times. The brightness comes from a thin hot boundary layer, which explains the slow convergence.
+
+10 mW (M2), sa, fine/standard integrated radiance at 10/20/30/40 ns: 1.213, 1.236, 1.253, 1.259.
