@@ -96,7 +96,10 @@ def remap(src: Path, dst: Path, st: dict, tables: Path | None) -> dict:
             return {"snap": n, "stdout": r.stdout}
         if "disturbed" not in (r.stderr + r.stdout):
             break
-    raise SystemExit(f"remap {src} -> {dst} failed:\n{last.stdout}\n{last.stderr}")
+    msg = (f"remap {src} -> {dst} failed: returncode {last.returncode}\ncmd: {' '.join(map(str, last.args))}\n"
+           f"--- stdout ---\n{last.stdout}\n--- stderr ---\n{last.stderr}")
+    (Path(dst).parent / f"remap_fail_{Path(dst).name}.log").write_text(msg)
+    raise SystemExit(msg)
 
 
 def main(argv=None):
