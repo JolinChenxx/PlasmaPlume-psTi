@@ -1,0 +1,76 @@
+{
+ "S2_remap": {
+  "from": "D:\\sim_runs\\psTi\\T002\\M5\\S1",
+  "snap": 18,
+  "farfield": "mass: before 1.629135e+07 after 1.629135e+07 rel +2.22e-16\nenergy: before 4.494479e+12 after 4.494479e+12 rel +0.00e+00\nexcess energy over ambient (source): 1.085626e+12; target: 1.085626e+12\nt0 = 5.0 ns, target grid 600 x 600, max dp/p 3.228e+02\nwrote D:\\sim_runs\\psTi\\T002\\M5\\S2\n",
+  "src_budget": {
+   "t_ns": 5.0,
+   "snap": 18,
+   "M_met": 2.4197711947709135e-13,
+   "Pz": 1.014258723271269e-09,
+   "M": 1.6943447971472453e-12,
+   "E_excess_J": 6.821188385878039e-06,
+   "E_total_J": 7.125806391169295e-06
+  }
+ },
+ "S2_first": {
+  "t_ns": 5.0,
+  "snap": 0,
+  "M_met": 2.4197711947709135e-13,
+  "Pz": 1.014258723271269e-09,
+  "M": 1.0236157945565982e-10,
+  "E_excess_J": 6.821156150096881e-06,
+  "E_total_J": 2.8239609647138275e-05
+ },
+ "S2_last": {
+  "t_ns": 50.0,
+  "snap": 18,
+  "M_met": 2.4197711947709166e-13,
+  "Pz": 1.0602809197899947e-09,
+  "M": 1.0236157945565982e-10,
+  "E_excess_J": 6.8179931934925335e-06,
+  "E_total_J": 2.8236446690533932e-05
+ },
+ "S2_transition_check": {
+  "M_met": 0.0,
+  "Pz": 0.0,
+  "E_excess_J": -4.725830652252405e-06
+ },
+ "S3_remap": {
+  "from": "D:\\sim_runs\\psTi\\T002\\M5\\S2",
+  "snap": 18,
+  "farfield": "mass: before 1.040220e+09 after 1.040220e+09 rel +2.22e-16\nenergy: before 2.192517e+14 after 2.192517e+14 rel +0.00e+00\nexcess energy over ambient (source): 1.085117e+12; target: 1.085117e+12\nt0 = 50.0 ns, target grid 450 x 450, max dp/p 5.015e+01\nwrote D:\\sim_runs\\psTi\\T002\\M5\\S3\n",
+  "src_budget": {
+   "t_ns": 50.0,
+   "snap": 18,
+   "M_met": 2.4197711947709166e-13,
+   "Pz": 1.0602809197899947e-09,
+   "M": 1.0236157945565982e-10,
+   "E_excess_J": 6.8179931934925335e-06,
+   "E_total_J": 2.8236446690533932e-05
+  }
+ },
+ "S3_first": {
+  "t_ns": 50.0,
+  "snap": 0,
+  "M_met": 2.419771194770917e-13,
+  "Pz": 1.0602809197899947e-09,
+  "M": 6.53589652663517e-09,
+  "E_excess_J": 6.8179467953164515e-06,
+  "E_total_J": 0.0013775989706059659
+ },
+ "S3_last": {
+  "t_ns": 1000.0,
+  "snap": 380,
+  "M_met": 2.41977119477092e-13,
+  "Pz": 4.108844793256219e-09,
+  "M": 6.5358965266351726e-09,
+  "E_excess_J": 6.793381522730895e-06,
+  "E_total_J": 0.0013775744053333803
+ },
+ "S3_transition_check": {
+  "M_met": 2.220446049250313e-16,
+  "Pz": 0.0,
+  "E_excess_J": -6.805254092356883e-06
+ }
+}
