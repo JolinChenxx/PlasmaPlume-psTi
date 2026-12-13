@@ -45,6 +45,10 @@ def run(d: Path, exe: str, launcher: str):
 
 
 def budget(d: Path, n: int | None = None) -> dict:
+    """Metal mass, z-momentum, total mass and EXCESS total energy (table e(rho, T, Y) + kinetic, minus the ambient energy
+    density times the domain volume) of one snapshot as loaded by PLUTO (astra 1213-psTi-A2 item 5)."""
+    sys.path.insert(0, str(REPO / "scripts"))
+    from farfield_setup import table
     g = pluto.read_grid(d / "grid.out")
     idx = pluto.read_index(d / "dbl.out")
     n = idx[-1][0] if n is None else n
@@ -52,8 +56,13 @@ def budget(d: Path, n: int | None = None) -> dict:
     er, ez = np.asarray(g.x1_edges), np.asarray(g.x2_edges)
     V = np.outer(np.diff(ez), np.pi * (er[1:] ** 2 - er[:-1] ** 2))  # um^3, [nz, nr]
     v = s.vars
+    e_t, _ = table(d / "lip_tables" / "eos.bin", "e")
+    Y = np.clip(v["tr1"], 0, 1)
+    E = v["rho"] * e_t(v["rho"], v["T"], Y) + 0.5 * v["rho"] * (v["vx1"] ** 2 + v["vx2"] ** 2) * 1e6  # J/m^3
+    amb = float(v["rho"][-1, -1] * e_t(v["rho"][-1, -1], v["T"][-1, -1], 0.0).ravel()[0])
     return {"t_ns": s.t, "snap": n, "M_met": float((v["rho"] * v["tr1"] * V).sum() * 1e-18),
-            "Pz": float((v["rho"] * v["vx2"] * V).sum() * 1e-18 * 1e3), "M": float((v["rho"] * V).sum() * 1e-18)}
+            "Pz": float((v["rho"] * v["vx2"] * V).sum() * 1e-18 * 1e3), "M": float((v["rho"] * V).sum() * 1e-18),
+            "E_excess_J": float(((E - amb) * V).sum() * 1e-18), "E_total_J": float((E * V).sum() * 1e-18)}
 
 
 def remap(src: Path, dst: Path, st: dict, tables: Path | None) -> dict:
@@ -85,8 +94,9 @@ def main(argv=None):
     logf = m / ("chain_log_coarse.json" if a.coarse else "chain_log.json")
     log = json.loads(logf.read_text()) if logf.exists() else {}
     order = ["S1", "S2", "S3"]
-    prev = m / "S1"
-    for stg in order[order.index(a.from_stage):]:
+    i0 = order.index(a.from_stage)
+    prev = m / (order[i0 - 1] + ("c" if a.coarse and i0 - 1 > 0 else "")) if i0 > 0 else m / "S1"  # A2 item 5
+    for stg in order[i0:]:
         d = m / (stg + ("c" if a.coarse and stg != "S1" else ""))
         if stg != "S1" and not (d / "pluto.ini").exists():
             st = dict(STAGES[stg])
@@ -100,6 +110,12 @@ def main(argv=None):
             run(d, a.pluto, a.launcher)
         log[f"{d.name}_first"] = budget(d, pluto.read_index(d / "dbl.out")[0][0])
         log[f"{d.name}_last"] = budget(d)
+        if f"{d.name}_remap" in log:
+            src, dst = log[f"{d.name}_remap"]["src_budget"], log[f"{d.name}_first"]
+            log[f"{d.name}_transition_check"] = {k: dst[k] / src[k] - 1.0 for k in ("M_met", "Pz", "E_excess_J") if src.get(k)}
+        if stg == "S1" and (m / "S1" / "handoff_meta.json").exists():
+            hm = json.loads((m / "S1" / "handoff_meta.json").read_text())["budget"]
+            log["S1_handoff_vs_loaded_E_total"] = log[f"{d.name}_first"]["E_total_J"] / hm["E_total_domain_J"] - 1.0
         logf.write_text(json.dumps(log, indent=1))
         prev = d
     print(json.dumps(log, indent=1)[-3000:])
