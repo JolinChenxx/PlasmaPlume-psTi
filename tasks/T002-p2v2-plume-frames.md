@@ -1,4 +1,4 @@
-﻿---
+---
 id: T002
 title: P2 v2 single-pulse plume members (PLUTO MPI, staged S1-S3) and synthetic camera frames
 owner: codex
@@ -6,7 +6,7 @@ status: running
 depends: []
 milestone: P2
 est_time: 4-6h wall (7 members x 8 ranks)
-started: 2026-12-13 20:35 UTC+8
+started: 2026-12-13 21:03 UTC+8
 ---
 
 ## Goal
