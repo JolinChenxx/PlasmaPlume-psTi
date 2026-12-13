@@ -262,3 +262,10 @@ Goal set by the user (2026-12-13): synthetic side-view camera frames of the sing
 8. **Members in v2 production (local, serial, because the workstation path is blocked by the commit permission):**
    - P ∈ {10, 30} mW × f_u ∈ {1, 0.5}, w0 = 31 µm, NEC thin.
    - The NEC-trap and w0 = 27 µm brackets follow if time allows; if they do not, that is stated.
+
+### A8.2 (2026-12-13 21:00 UTC+8): extra bracket members, no result seen yet
+The user asked for all workstation cores to be used. The spare capacity goes to members of the bracket types A8 already declares; no new physics:
+- NEC trap at 10 mW;
+- w0 = 27 µm at 10 mW;
+- w0 = 32 µm at 30 mW.
+Members T002 M7–M9.

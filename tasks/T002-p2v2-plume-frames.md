@@ -34,6 +34,11 @@ Run the pre-registered single-pulse plume members (docs/PREREG_psTi.md A8 + A8.1
    | M4 | `--P 10 --w0 31 --fu 0.5` |
    | M5 | `--P 30 --w0 31 --fu 1 --nec trap` |
    | M6 | `--P 30 --w0 27 --fu 1` |
+   | M7 | `--P 10 --w0 31 --fu 1 --nec trap` (added 21:00, queued when ranks free) |
+   | M8 | `--P 10 --w0 27 --fu 1` (added, queued) |
+   | M9 | `--P 30 --w0 32 --fu 1` (added, queued) |
+
+   Use all free physical cores (user, 2026-12-13 21:00): 30 mW members may take 12–16 ranks when cores are free.
 
    - Chain for each: `python scripts/p2/chain.py D:\sim_runs\psTi\T002\<id> --pluto D:\sim_runs\psTi\build\mpi_tc\pluto.exe --launcher "mpiexec -n 8"`.
    - **Resolution member M1c:** after M1's S1 is done, `python scripts/p2/chain.py D:\sim_runs\psTi\T002\M1 --pluto ... --launcher "mpiexec -n 8" --coarse --from-stage S2`. It writes S2c/S3c next to S2/S3.
