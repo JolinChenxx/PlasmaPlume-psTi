@@ -23,6 +23,7 @@ import shutil
 from pathlib import Path
 
 import numpy as np
+from scipy import sparse
 from scipy.interpolate import RegularGridInterpolator
 
 from lipsim.io import pluto
@@ -57,6 +58,11 @@ def overlap(et, es, radial):
     hi = np.minimum(et[1:, None], es[None, 1:])
     w = np.where(hi > lo, (hi ** 2 - lo ** 2) / 2 if radial else hi - lo, 0.0)
     return w
+
+
+def remap_field(q, wz, wr):
+    """Conservative overlap map without dense BLAS matmul (unstable in the workstation NumPy build)."""
+    return (wr @ (wz @ q).T).T
 
 
 def table(path, name):
@@ -118,11 +124,14 @@ def main(argv=None):
     v2 = (vr ** 2 + vz ** 2) * 1e6  # math (km/s -> m/s)^2
     Q = {"m": rho, "pr": rho * vr, "pz": rho * vz, "y1": rho * Y1, "y2": rho * Y2, "E": rho * e_t(rho, T, Y1) + 0.5 * rho * v2}
     amb = {"m": ra, "pr": 0.0, "pz": 0.0, "y1": 0.0, "y2": 0.0, "E": ra * ea}
-    Wr, Wz = overlap(er, ers, True), overlap(ez, ezs, False)
+    Wr = sparse.csr_matrix(overlap(er, ers, True))
+    Wz = sparse.csr_matrix(overlap(ez, ezs, False))
     Vt = np.outer(np.diff(ez), (er[1:] ** 2 - er[:-1] ** 2) / 2)
-    Vc = Wz @ np.ones_like(rho) @ Wr.T
+    # Coverage of an all-ones source factors into independent z/r overlap sums.
+    # The previous dense @ expression crashes inside this workstation's BLAS DLL.
+    Vc = np.outer(np.asarray(Wz.sum(axis=1)).ravel(), np.asarray(Wr.sum(axis=1)).ravel())
     Vs = np.outer(np.diff(ezs), (ers[1:] ** 2 - ers[:-1] ** 2) / 2)
-    out = {k: (Wz @ q @ Wr.T + amb[k] * (Vt - Vc)) / Vt for k, q in Q.items()}
+    out = {k: (remap_field(q, Wz, Wr) + amb[k] * (Vt - Vc)) / Vt for k, q in Q.items()}
     rt = out["m"]
     vrt, vzt = out["pr"] / rt, out["pz"] / rt
     y1t, y2t = np.clip(out["y1"] / rt, 0, 1), out["y2"] / rt
