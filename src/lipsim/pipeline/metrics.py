@@ -121,14 +121,41 @@ def decay_time(t_ns, L, t0: float = 300.0, t1: float = 630.0) -> tuple[float, fl
     sel = (t >= t0) & (t <= t1) & (y > 0)
     if sel.sum() < 3:
         return float("nan"), float("nan")
-    A = np.vstack([t[sel], np.ones(sel.sum())]).T
-    coef, res, *_ = np.linalg.lstsq(A, np.log(y[sel]), rcond=None)
-    k = coef[0]
-    n = sel.sum()
-    resid = np.log(y[sel]) - A @ coef
-    se_k = np.sqrt((resid ** 2).sum() / max(n - 2, 1) / ((t[sel] - t[sel].mean()) ** 2).sum())
+
+    # Centered two-parameter OLS (ns port): algebraically identical to lstsq([t, 1], ln L), without the LAPACK path
+    # that failed on the workstation.
+    x = t[sel]
+    z = np.log(y[sel])
+    x_mean = float(x.mean())
+    z_mean = float(z.mean())
+    dx = x - x_mean
+    sxx = float(np.dot(dx, dx))
+    if sxx == 0.0:
+        return float("nan"), float("nan")
+    k = float(np.dot(dx, z - z_mean) / sxx)
+    intercept = z_mean - k * x_mean
+    resid = z - (k * x + intercept)
+    n = x.size
+    se_k = np.sqrt(float(np.dot(resid, resid)) / max(n - 2, 1) / sxx)
     tau = -1.0 / k
     return float(tau), float(se_k / k ** 2)
+
+
+def radiance_moments(img: np.ndarray, um_per_px: float) -> dict:
+    """Mask-free moments of an absolute (non-negative) radiance frame, same axes as frame_metrics (x from the left
+    edge, z upward from the frame bottom, µm). Gain-, threshold- and background-free diagnostic for synthetic frames."""
+    img = np.nan_to_num(np.clip(np.asarray(img, np.float64), 0.0, None))
+    h, w = img.shape
+    L = float(img.sum())
+    if not L > 0:
+        return {"rad_xc_um": float("nan"), "rad_zc_um": float("nan"), "rad_sigma_x_um": float("nan"),
+                "rad_sigma_z_um": float("nan")}
+    zz = (h - 1 - np.arange(h)) * um_per_px
+    xx = np.arange(w) * um_per_px
+    pz, px = img.sum(1) / L, img.sum(0) / L
+    zc, xc = float(pz @ zz), float(px @ xx)
+    return {"rad_xc_um": xc, "rad_zc_um": zc, "rad_sigma_x_um": float(np.sqrt(px @ (xx - xc) ** 2)),
+            "rad_sigma_z_um": float(np.sqrt(pz @ (zz - zc) ** 2))}
 
 
 def time_to_fraction(t_ns, L, frac: float = 0.1, t_ref: float = 300.0) -> float:

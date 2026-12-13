@@ -94,6 +94,8 @@ def main(argv=None):
              f"OBJ += {a.states}_states.o rk_step.o update_stage.o {' '.join(a.extra_obj)}\n")
     if a.platform == "windows":
         t = t.replace("$(SRC)/HD:$(SRC)/MHD", "$(SRC)/HD;$(SRC)/MHD")
+    if a.platform == "linux":  # GCC >= 14 makes implicit declarations (drand48 in math_random.c) errors; build flag only
+        extra = "CFLAGS += -D_DEFAULT_SOURCE -Wno-error=implicit-function-declaration -Wno-error=incompatible-pointer-types -Wno-error=int-conversion -Wno-error=implicit-int\n" + extra
     t = t.replace("pluto: $(OBJ)", extra + "\npluto: $(OBJ)")
     (a.out / "makefile").write_text(t)
     make = shutil.which("mingw32-make") or shutil.which("make") or "make"

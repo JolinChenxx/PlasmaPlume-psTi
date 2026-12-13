@@ -26,6 +26,22 @@ def gate_average(times, frames, t0, width=None):
     return np.trapezoid(fs, ts, axis=0) / (ts[-1] - ts[0])
 
 
+def gate_exact(ts, frames, t0, width):
+    """Mean of the piecewise-linear radiance history over exactly [t0, t0 + width] (ns P1 polish, PREREG 2026-12-06).
+    ts must bracket the gate (first sample <= t0, last >= t0 + width); end values are interpolated linearly."""
+    ts = np.asarray(ts, float)
+    fr = np.asarray(frames, float)
+    t1 = t0 + width
+    def at(t):
+        k = int(np.clip(np.searchsorted(ts, t) - 1, 0, len(ts) - 2))
+        w = (t - ts[k]) / (ts[k + 1] - ts[k])
+        return (1 - w) * fr[k] + w * fr[k + 1]
+    inner = (ts > t0) & (ts < t1)
+    tt = np.concatenate([[t0], ts[inner], [t1]])
+    ff = np.concatenate([at(t0)[None], fr[inner], at(t1)[None]])
+    return np.trapezoid(ff, tt, axis=0) / width
+
+
 def to_pixels(img, z_rows_m, x_cols_m, um_per_px, frame_shape, surface_row=None):
     """Resample a radiance image (rows z ascending from the target, columns x) onto the experimental
     pixel grid; the target surface sits at the bottom edge of the frame unless surface_row is given."""

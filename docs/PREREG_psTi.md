@@ -185,3 +185,80 @@ Pulse n is the n = 1 source A on a modified surface, through declared brackets o
 4. Everything else as A5/A5.1.
 5. **Reported:** per-pulse vapour and condensed mass, mean speeds, KE for n = 1, 2, 3, 5, 10, at P = 10 and 30 mW, w0 = 31 µm, EOS-L, f_u = 1.
 6. **Label:** "estimate with declared brackets; the n-trend is not a blind prediction".
+
+### A8 (2026-12-13 01:00 UTC+8): P2 v1, single-pulse (n = 1) plume and synthetic camera frames. Declared before any plume run; no experimental image has been viewed
+Goal set by the user (2026-12-13): synthetic side-view camera frames of the single-pulse plume under the experimental conditions, delivered by 2026-12-14 14:00 UTC+8. v1 is a reduced-scope version of §4–§5. Every reduction below is a declared limitation, not a tuned choice.
+
+**1. Source and handoff (t_h = 0.5 ns), from A5/A5.1 and the handoff draft (src/lipsim/source/handoff.py):**
+- Rings, mass per ring, vapour fraction x, release temperature T_f and directed speed u = [2 f_u (e_peak − h_1bar)]^½ from source A, EOS-L, n = 1.
+- Each removed mass element flies ballistically along +z: z = u t_h. Its vapour mass x·dμ goes to the (r, z) cell, spread radially over the ring area.
+- Cell state, conservative:
+  - ρ = ρ_v + ρ_air (ambient air already in the cell is kept);
+  - Y = ρ_v / ρ;
+  - v_z = momentum / (cell mass);
+  - internal energy = m_v e(ρ_v-share, T_f, Y=1) + m_air e_air(293 K) + the kinetic energy of the velocity spread inside the cell (thermalised), from the LTE table;
+  - T and p by inverting the LTE table at (ρ, e, Y).
+- The condensed part (1 − x) is not put in the gas. Its mass, positions, speeds and T_f are written out for a later NP phase.
+
+**2. Plume (PLUTO 2D axisymmetric, r–z, LTE):**
+- Ti6Al4V–air LTE tables v1 (results/tables/psTi_tables_v1: Saha + NASA-9 molecules incl. TiO, TiO₂, AlO, VO).
+- Transport fields added with the ns v1 models and Ti parameters registered at grade C (same rule and grade as the Cu values):
+  - κ: electron (NRL ν_ei + e–neutral) + heavy (hard spheres);
+  - D (Fick, metal vs air);
+  - dh/dY.
+- NEC: thin (baseline) with the ns limiter; trap as the bracket.
+- No gas-phase laser absorption (the pulse is over before t_h). No mass source after t_h.
+- Flat reflective wall at z = 0 (n = 1: no crater, §A7 / multipulse note). Ambient: 1 atm air, 293 K. Outflow at the outer boundaries.
+- **Staged domains with conservative remap (ns v1y method, scripts/farfield_setup.py):**
+
+| Stage | Time | Domain (r × z) | Cells |
+|---|---|---|---|
+| S1 | 0.5 → 10 ns | ≥ 100 µm × 150 µm | uniform 50 nm core |
+| S2 | 10 ns → 1 µs | ≥ 0.8 mm × 0.8 mm | uniform 0.5 µm core, stretched outside |
+
+  Exact grids go in the run cards. Output cadence ≤ 2.5 ns for imaging.
+- **Members:**
+  - P ∈ {10, 30} mW × f_u ∈ {1, 0.5}, w0 = 31 µm;
+  - brackets at 30 mW, f_u = 1: NEC trap; w0 = 27 µm;
+  - resolution member: S1 at 100 nm and S2 at 1 µm (G2: < 5% change in L, σx, σz, centroid).
+- Not in v1: the NP phase and its light (§4); EOS-H (A5 found ≤ 3% difference in vapour fraction and speeds once the mass is fixed).
+
+**3. Synthetic camera frames:**
+- Lines of Ti, Al, V, N, O, Ar (I–II, NIST) with LTE populations from the tables; Doppler profiles; Stark broadening off (no Ti Stark data); Kramers ff + hydrogenic recombination continuum consistent with props_ti.
+- Thin and self-absorbed transfer along chords through the axisymmetric shells.
+- Not in v1 (declared): TiO α and AlO B–X band emission (§5); NP continuum.
+- **Camera:** the same side-view system as the ns experiment (user, 2026-12-05), with the ns registry values as declared defaults until the ps metadata arrive:
+  - gate 10 ns, frame t integrating [t, t + 10 ns];
+  - filter scenarios a/b/c;
+  - pixel scale and NA;
+  - defocus scenarios.
+- **Delays:** 10, 20, 30, 40, 50, 60, 80, 100, 120, 150, 200, 250, 300, 400, 500, 600, 700, 800 ns after the pulse. They are replaced by the experimental list when it arrives; that re-images saved snapshots and is not a model change.
+- **Intensity:** frames are reported in absolute radiance (W m⁻² sr⁻¹ per pixel) and as an 8-bit rendering normalised to the series maximum (one gain per series, §6). No gain is taken from experimental images.
+
+**4. Label:** "v1 synthetic frames: model prediction with declared limitations (no NP light, no oxide bands, ns camera defaults); not a comparison". The P3 comparison under §6 needs the images, the metadata and unblinding (§0).
+
+### A8.1 (2026-12-13 20:45 UTC+8): fixes from astra 1213-psTi-A (NO-GO), before any production plume result was used
+1. **Wall:** the target wall z = 0 is adiabatic (reflective, no conductive exchange). In lip_glue.c a source-table T_s ≤ 0 now disables the wall exchange; the zero source table has T_s = 0. Previously the zero value was raised to 293 K, which made a thermostatted wall.
+2. **Diffusion velocity limiter:** uses the Ti6Al4V mean atomic mass 44.71 u (registry psTi_mean_atomic_mass), not Cu.
+3. **Transport tables (runs/tables/psTi_tables_v1t2):**
+   - The charge not carried by the exported ion stages, q_res = n_e − Σ z n_z, is assigned to ions of declared effective charge Z_res = 2 (bracket 1–3), entering Σz²n and the heavy-particle count as Ti-like ions.
+   - Plume-relevant range (ρ 10⁻³–10² kg/m³, T ≤ 20 kK): q_res ≤ 2% of n_e at Y ≤ 0.5 and ≤ 15% at Y = 1, 10⁻³ kg/m³. It is large only at ≥ 30 kK.
+   - dh/dY at fixed p,T: three-point non-uniform derivative in Y. A neighbour is used only when the node pressure lies inside its tabulated range; otherwise one-sided. Counts: 116 964 central, 28 864 one-sided, 318 nodes set to 0.
+   - Metal oxides are a pseudo-species closure, counted with the metal (stated).
+4. **Handoff:**
+   - The vapour internal energy is evaluated at the cell-mean release temperature, M_v e(ρ_v, ⟨T_f⟩_m, 1). This is a declared averaging, not a sum over parcel states.
+   - The initial pressure is the absolute table pressure p(ρ, T, Y).
+   - The total energy of the initial state is recorded (handoff_meta E_total_domain_J) and checked against PLUTO's first budget row.
+5. **Per stage:** metal mass, z-momentum and excess total energy are checked after each remap load. The 5 ns snapshot must pass farfield_setup's undisturbed-boundary test (10⁻³ in p on both outer faces).
+6. **Stage extents, frozen for v2 production:**
+
+| Stage | Time | Domain | Cell |
+|---|---|---|---|
+| S1 | 0.5 → 5 ns | r 0–80 µm × z 0–60 µm | Δr 0.4 µm, Δz 0.05 µm, uniform |
+| S2 | 5 → 50 ns | 0–300 µm × 0–300 µm | 0.5 µm uniform |
+| S3 | 50 → 1000 ns | 0–1200 µm × 0–1200 µm | 2 µm uniform to 600 µm, 4 µm beyond |
+
+7. **Resolution check (G2 in v1):** at 30 mW, f_u = 1, S2 and S3 are repeated with doubled cells from the same S1. The change in L(t), σx, σz and centroid of the band-b frames is reported. The existing §3 G2 items (shock radius, < 3% drift) are reported where computable.
+8. **Members in v2 production (local, serial, because the workstation path is blocked by the commit permission):**
+   - P ∈ {10, 30} mW × f_u ∈ {1, 0.5}, w0 = 31 µm, NEC thin.
+   - The NEC-trap and w0 = 27 µm brackets follow if time allows; if they do not, that is stated.

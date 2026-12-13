@@ -105,8 +105,9 @@ void lip_diff_code(double *v, double *D, double *dh)
 
 double lip_cu_vth_code(double *v)
 {
-  /* mean thermal speed of Cu atoms sqrt(8 k T / (pi m_Cu)) in code velocity units */
-  const double kB = 1.380649e-23, mCu = 63.546 * 1.66053906660e-27;   /* registry k_B, A_Cu, amu */
+  /* mean thermal speed of metal atoms sqrt(8 k T / (pi m)) in code velocity units.
+     psTi A8.1 (astra 1213-psTi-A): Ti6Al4V mean atomic mass 44.71 u (registry psTi_mean_atomic_mass), not Cu */
+  const double kB = 1.380649e-23, mCu = 44.71 * 1.66053906660e-27;   /* registry k_B, psTi_mean_atomic_mass, amu */
   double T = lip_T_from_prim(v);
   return sqrt(8.0 * kB * T / (CONST_PI * mCu)) / LIP_VEL_SI;
 }
@@ -304,7 +305,7 @@ void LipSource(Data *d, double dt, timeStep *Dts, Grid *grid)
       T_cell[j][i] = T;
       double rho = v[RHO] * LIP_RHO_SI, Y = lip_Y(v);
       dz[j - JBEG] = grid->dx[JDIR][j] * LIP_LEN_SI;
-      al[j - JBEG] = lip_interp(&lip_opt, i_alpha, log10(rho), log10(T), Y, 1);
+      al[j - JBEG] = (i_alpha >= 0) ? lip_interp(&lip_opt, i_alpha, log10(rho), log10(T), Y, 1) : 0.0;  /* psTi A8: tables without alpha1064 = no gas-phase absorption */
       if (lip_solid_ij(grid, i, j)) al[j - JBEG] = 0.0;  /* v1x: the beam crosses the solid to the target surface model */
       if (preion_K > 1.0 && Y < 0.5 && v[PRS] * LIP_PRS_SI > 1.2 * g_inputParam[P_AMB])
         al[j - JBEG] *= preion_K * preion_K;  /* v1y bracket: n_e x K in shocked air, inverse bremsstrahlung alpha ~ n_e^2 */
@@ -416,6 +417,7 @@ void LipSource(Data *d, double dt, timeStep *Dts, Grid *grid)
          cell next to the wall (rho ~ 1e-3 kg/m^3 after the plume leaves) no longer caps dt at ~1e-12 s. */
       if (j == JBEG && grid->lbound[JDIR] != 0 && s_Ts >= 0) {
         double Ts = lip_src_get(&lip_src, s_Ts, t_SI, r);
+        if (Ts <= 0.0) goto wall_done;   /* psTi A8.1 (astra 1213-psTi-A): Ts <= 0 in the source table = adiabatic wall */
         if (Ts < g_inputParam[T_AMB]) Ts = g_inputParam[T_AMB];
         double kap = lip_interp(&lip_opt, i_kappa, log10(rho), log10(T), Y, 1);
         double a = kap * dt_SI / (0.5 * dz[0] * dz[0]);       /* J/m^3/K */
@@ -435,6 +437,7 @@ void LipSource(Data *d, double dt, timeStep *Dts, Grid *grid)
         E += dEw;
         B[8] -= dEw * dV;
       }
+      wall_done: ;
 #endif
       int evap_now = 0;
       if (j == JBEG && g_inputParam[SRC_ON] > 0.5 && grid->lbound[JDIR] != 0) {
