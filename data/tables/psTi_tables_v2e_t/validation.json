@@ -1,0 +1,30 @@
+{
+ "shape": [
+  91,
+  146,
+  11
+ ],
+ "nonfinite_e_p": 0,
+ "nonpositive_e_p": 0,
+ "nonmonotone_e": 0,
+ "nonmonotone_p": 0,
+ "failed_total": 17457,
+ "failed_T_ge_1500K": 1827,
+ "failed_per_Y": {
+  "0": 38,
+  "0.001": 1431,
+  "0.01": 1409,
+  "0.03": 1430,
+  "0.1": 1567,
+  "0.2": 1717,
+  "0.4": 3181,
+  "0.6": 2345,
+  "0.8": 2562,
+  "0.95": 1728,
+  "1": 49
+ },
+ "plume_box_nodes": 16983,
+ "plume_box_failed": 962,
+ "plume_box_max_dlnE_per_node": 0.24379411308049725,
+ "Ycond_max": 1.0000000062269603
+}
