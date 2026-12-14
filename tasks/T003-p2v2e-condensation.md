@@ -6,7 +6,8 @@ status: running
 depends: []
 milestone: P2
 est_time: tables ~1 h on 60 workers; members ~2-3 h; imaging ~1 h
-started: 2026-12-14 09:45 UTC+8`r`n---
+started: 2026-12-14 09:45 UTC+8
+---
 
 ## Goal
 Build the equilibrium-condensation tables (v2e), run the single-pulse members in the condensation limit, and image them,
