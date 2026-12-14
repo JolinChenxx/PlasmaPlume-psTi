@@ -1,0 +1,1 @@
+Hydro rerun: v2e_t2, g1min=0.01. The stencil axes and failure mask are identical in v2e_t and v2e_t2. Only image summaries identifying v2e_t2 describe corrected A9.2 frames. Superseded frames must not be used.
