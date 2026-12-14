@@ -394,3 +394,10 @@ eos.bin (e, p, n_e) is rebuilt with the condensed phase. Transport is recomputed
    - the output directory must be empty.
 5. **Failed nodes:** condensed fields at failed nodes are filled linearly in T; validate_tables checks the failmask and the axes. failmask = 2 (cold limit) is not counted as failed in failed_stencil.
 6. **Members v2.1:** M1e, M2e, M3e, M4e, M1e-t, M2e-t rerun with tables v2e3 and the rebuilt executable. A phase-crossing shock/rarefaction smoke test, comparing the solver's c with the closure c along the path, comes first.
+
+- A9.3 addendum (astra 1214-psTi-J, NO-GO → fixed before any v2.1 table):
+  - The cold-limit energy now uses the same per-atom accounting as the solved branch, including the neutral-atom mean excitation of the metals and the bound O. At (1 kg/m³, 900 K, Y = 0.01) the two branches agree to 1e-11 in e and p, and a test is added.
+  - The cold limit is a **restricted-phase** cold limit (TiO2, Al2O3, V2O3). V2O5 is not in the phase set, although NASA data favour it above ~2e-9 bar O2 at 1000 K.
+  - trust-constr amounts are the positive part of the multipliers; non-finite proposals are rejected.
+  - Release gates: validate_tables exits non-zero on any bad EOS count or on a v2.1 schema mismatch (Efv_np identical in opt.bin and cond.bin, finite, ≥ 0). setup_ti checks g1min = 0.01 and the Efv_np field.
+  - The smoke step adds scripts/p2/c2_crossing.py. It compares the solver's c (raw and clipped) with the closure evaluated on direct equilibrium states along T paths across the condensation boundary.

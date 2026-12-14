@@ -306,7 +306,10 @@ def _trust_constr_active(lam, c, a, Nv, Ar, b, scale):
                      options={"maxiter": 3000, "gtol": 1e-12, "xtol": 1e-14, "verbose": 0})
     except Exception:   # noqa: BLE001
         return None
-    mult = np.abs(np.asarray(r.v[0])) * scale if r.v else np.zeros(len(b))
+    if not np.all(np.isfinite(r.x)):
+        return None
+    mult = np.maximum(np.asarray(r.v[0]), 0.0) * scale if r.v else np.zeros(len(b))   # amounts = positive part (astra J item 3)
+    _HINT["trust_status"] = int(getattr(r, "status", -1))
     slack = b - Ar @ r.x
     act = [k for k in range(len(b)) if mult[k] > 1e-6 * scale or slack[k] < 1e-6]
     return (act, r.x)
@@ -413,6 +416,12 @@ def equilibrium(rho: float, T: float, Y: float, max_outer: int = 30, condense: b
 COLD_T_MAX = 1000.0   # K, A9.3
 
 
+def _exc0(el, T, dchi):
+    """Mean excitation energy (eV) of the neutral atom of element el, as in the solved branch of _equilibrium."""
+    sp = species(el)
+    return mean_excitation_eV(sp.levels[0], T, sp.chi_eV[0] - dchi)
+
+
 def _cold_oxidized(rho, T, Y):
     from lipsim.eos import condensed_ti as ct
     N = element_densities(rho, Y)
@@ -427,9 +436,9 @@ def _cold_oxidized(rho, T, Y):
     x = K_B * T / EV
     ref = {"O": params.get("mol_O2")["D0_eV"] / 2, **params.get("psTi_metal_ref_cond_eV")}
     u_eV = 0.0
-    for comp, Nj in cond.items():   # ground-state atoms (excitation negligible at T <= 1000 K) + condensed offset
-        nu = sat[comp][0]
-        u_eV += Nj * (sum(cv * (1.5 * x + ref[e]) for e, cv in nu.items()) + sat[comp][2] / EV)
+    for comp, Nj in cond.items():   # same accounting as the solved branch (astra 1214-psTi-J item 1): per atom
+        nu = sat[comp][0]           # 1.5 kT + neutral-atom mean excitation + reference offset, plus du of the compound
+        u_eV += Nj * (sum(cv * (1.5 * x + _exc0(e, T, sg.dchi_eV) + ref[e]) for e, cv in nu.items()) + sat[comp][2] / EV)
     u = sg.u + u_eV * EV
     return StateTi(T, rho, Y, sg.ne, sg.n, sg.p, u, u / rho, sg.dchi_eV, sg.Q, cond, "cold_oxidized")
 

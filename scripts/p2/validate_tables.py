@@ -56,10 +56,20 @@ def main(argv=None):
         bj = box[:, 1:, :] & box[:, :-1, :]
         out["plume_box_max_dlnE_per_node"] = float(jump[bj].max()) if bj.any() else float("nan")
         out["Ycond_max"] = float(np.nanmax(cnd.get("Ycond", np.zeros(1))))
+    if (a.dir / "cond.bin").exists():   # v2.1 schema: Efv_np in opt.bin identical to cond.bin, finite, >= 0
+        _, opt = read_bin(a.dir / "opt.bin")
+        _, cnd2 = read_bin(a.dir / "cond.bin")
+        out["opt_has_Efv_np"] = "Efv_np" in opt
+        out["Efv_np_ok"] = bool("Efv_np" in opt and np.array_equal(opt["Efv_np"], cnd2["Efv_np"])
+                                and np.all(np.isfinite(opt["Efv_np"])) and np.all(opt["Efv_np"] >= 0))
+    bad = out["nonfinite_e_p"] + out["nonpositive_e_p"] + out["nonmonotone_e"] + out["nonmonotone_p"]
+    out["PASS"] = bool(bad == 0 and out.get("Efv_np_ok", True))
     s = json.dumps(out, indent=1)
     print(s)
     if a.out:
         a.out.write_text(s)
+    if not out["PASS"]:                  # astra 1214-psTi-J item 2: release gate
+        raise SystemExit("table validation FAILED")
 
 
 if __name__ == "__main__":

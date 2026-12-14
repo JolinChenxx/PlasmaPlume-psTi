@@ -38,3 +38,12 @@ def test_oxides_condense_with_air_and_energy_positive():
 def test_energy_increases_with_T_across_condensation():
     es = [mt.equilibrium(1.0, T, 1.0, condense=True).e for T in (2000.0, 2500.0, 3000.0, 3500.0, 4000.0)]
     assert np.all(np.diff(es) > 0)
+
+
+def test_cold_limit_matches_solved_branch():
+    """A9.3 / astra 1214-psTi-J item 1: where the solved branch finds TiO2 + Al2O3 + V2O3, the cold limit agrees."""
+    s = mt._equilibrium(1.0, 900.0, 0.01, 30, True, None)
+    assert sorted(s.cond) == ["Al2O3", "TiO2", "V2O3"]
+    c = mt._cold_oxidized(1.0, 900.0, 0.01)
+    assert c.e == pytest.approx(s.e, rel=1e-8)
+    assert c.p == pytest.approx(s.p, rel=1e-8)

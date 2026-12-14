@@ -157,6 +157,12 @@ def main(argv=None):
     has_cond, has_g1 = (a.tables / "cond.bin").exists(), (a.tables / "g1min.txt").exists()
     if a.all_mass and not (has_cond and has_g1):
         raise SystemExit("--all-mass needs a condensing table bundle with cond.bin AND g1min.txt")
+    if a.all_mass:   # astra 1214-psTi-J: v2.1 schema and the declared floor
+        if abs(float((a.tables / "g1min.txt").read_text().split()[0]) - 0.01) > 1e-12:
+            raise SystemExit("g1min.txt must contain 0.01 (PREREG A9.2/A9.3)")
+        from lipsim.tables.build import read_bin as _rb
+        if "Efv_np" not in _rb(a.tables / "opt.bin")[1]:
+            raise SystemExit("opt.bin lacks Efv_np: not a v2.1 (A9.3) table bundle")
     if not a.all_mass and (has_cond or has_g1):
         raise SystemExit("gas-only (N) member with a condensing table bundle: use the v1 tables")
     if a.out.exists() and any(a.out.iterdir()):
