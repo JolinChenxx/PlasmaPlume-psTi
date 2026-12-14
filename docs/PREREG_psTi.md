@@ -280,3 +280,58 @@ Members T002 M7–M9.
 - Numerical check only, no physics change: a finer member M1f is added, from the same M1 S1, with S2 at 0.25 µm and, if time allows, S3 at 1 µm.
 - The three resolutions are reported side by side. No extrapolated "converged" frame is constructed unless the three show a monotone trend; any such extrapolation is labelled as one.
 - A8.4 addendum (03:55): the workstation has 32 idle cores, so the same finer member is also run at 10 mW (M2f, from M2 S1). Numerical check only.
+
+### A9 (2026-12-14 08:40 UTC+8): condensation and nanoparticles (P2 v2). Approved by the user ("同意做冷凝和纳米颗粒模型"); written before any v2 result
+**Motivation (v1 diagnostics, no experimental image seen):**
+- The metal-mass-weighted plume temperature stays at 2.5–3 kK from 10 to 800 ns, below the 1-bar boiling point of Ti (3560 K).
+- The v1 LTE gas table cannot condense, so the vapour stays supersaturated and keeps emitting atomic lines.
+- Source A also puts 43–55% of the removed mass in a condensed part that v1 leaves out of the gas.
+
+**1. Bracket by two limits.** No new free parameter:
+- **(N) no condensation** = P2 v1 (A8), as already computed.
+- **(E) instantaneous local equilibrium condensation** (this amendment). The truth lies between N and E. Kinetics (nucleation/growth) is a later amendment, written only if the N–E envelope does not discriminate.
+
+**2. Equilibrium with pure condensed phases (E).** The Ti6Al4V–air equilibrium of A8 (Saha + NASA-9 molecules, element-potential dual method) is extended by pure condensed species with NASA-9 (Glenn) Gibbs energies, grade B:
+- metals Ti, Al, V (crystal and liquid phases);
+- oxides TiO, TiO2, Ti2O3, Ti3O5, Al2O3, VO, V2O3 (crystal or liquid).
+
+At each T the most stable available phase of each compound is used.
+
+Equilibrium condition: the constrained maximum of the dual function D(λ) subject to Σ_e ν_je λ_e ≤ ln S_j(T) for every condensed species j. ln S_j is the saturation product of neutral atoms in number-density units:
+- ln S_j = [g_j,cond − Σ_e ν_je g_e,gas]_NASA (G/RT) − Σ_e ν_je ln(kT/p°).
+
+The Lagrange multipliers are the condensed amounts N_j ≥ 0. They are solved by an active-set Newton method on the KKT system.
+
+Other declared choices:
+- **Pure phases**: no solution model; Raoult mixing is not included and is stated as a limitation.
+- **Pressure**: condensed matter adds no pressure and occupies no volume (volume fraction ≪ 1 is checked and reported).
+- **Energy**: condensed species carry the NASA enthalpy difference relative to the gas atoms on the existing energy reference, so latent heat is released to the gas automatically.
+- **Single fluid**: particles move with the gas (no slip; nm–100 nm particles, Epstein stopping time ≪ 1 ns at 1 atm) and share the gas temperature.
+
+**3. Tables v2e.** Same grid as v1. New fields:
+- condensed number densities n_c_<species>;
+- condensed metal mass fraction;
+- NP volume fraction f_v, from the condensed densities registered as grade C.
+
+eos.bin (e, p, n_e) is rebuilt with the condensed phase. Transport is recomputed from the gas-phase composition. NEC (gas emission only, used in PLUTO's cooling) is recomputed from the gas phase. The NP radiation loss is included in the PLUTO cooling field as 4π κ_NP B (Planck-mean over the band 300–1100 nm, thin), so cooling and imaging use the same NP emissivity.
+
+**4. NP light in the camera.**
+- Rayleigh (small-particle) absorption, independent of size: κ_λ = (6π/λ) f_v Im[(m²−1)/(m²+2)].
+- Emission j_λ = κ_λ B_λ(T), with T = the gas temperature.
+- It is added to the atomic lines and continuum in the same self-absorbed transfer.
+- m = n + ik at ~500 nm, registered with a bracket:
+  - liquid/solid metal (Ti-like) for the metal phases;
+  - oxide values for the oxides (TiO2: weakly absorbing; bracket on k).
+- The NP and atomic contributions are reported separately per frame.
+
+**5. Handoff (E).** All removed mass of source A (vapour and condensed parts) goes into the gas cells at t_h, each part with its own ballistic position and speed. The internal energy is m e_v2e(ρ_part, T_f, Y=1), and the v2e table then sets the phase split. Mass, momentum and energy budgets are as in A8.1.
+
+**6. Members (E).**
+- First M1e (30 mW, w0 31, f_u 1) and M2e (10 mW, same).
+- Then, if time allows, f_u 0.5 at both powers.
+- Same stages, grids, camera and delays as A8.1. The N limit is the existing M1/M2.
+
+**7. Reading.**
+- The frames are shown as the N–E envelope.
+- A frame feature counts as robust only if it appears in both limits.
+- The brightness decay and plume size versus time are reported for both.
