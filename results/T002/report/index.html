@@ -1,0 +1,292 @@
+<title>ps-Ti 单脉冲羽流仿真</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column (~70ch) with full-bleed figure strips that scroll sideways inside their own box. */
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --fg: #1b2230; --muted: #5a6474; --line: #d9dee6;
+  --accent: #2f5d8a;   /* anodised-titanium blue */
+  --accent2: #9a6b1f;  /* TiO band amber, used once for warnings */
+  --ok: #2e7d4f; --warn: #a35b12; --bad: #b23a3a;
+  --font-body: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-display: "Noto Serif SC", "Songti SC", Georgia, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12161d; --panel: #19202a; --fg: #e3e8ef; --muted: #9aa6b6; --line: #2c3644;
+  --accent: #7fb0e0; --accent2: #e0b060; --ok: #6cc28f; --warn: #e3a25a; --bad: #e07a7a; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12161d; --panel: #19202a; --fg: #e3e8ef; --muted: #9aa6b6; --line: #2c3644;
+  --accent: #7fb0e0; --accent2: #e0b060; --ok: #6cc28f; --warn: #e3a25a; --bad: #e07a7a; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15.5px; line-height: 1.75;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 64px; }
+.wrap { max-width: 860px; margin: 0 auto; display: grid; gap: 34px; }
+header { display: grid; gap: 10px; border-bottom: 1px solid var(--line); padding-bottom: 22px; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; }
+h1 { font-family: var(--font-display); font-size: clamp(26px, 4.5vw, 36px); line-height: 1.25; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--font-display); font-size: 22px; margin: 0 0 10px; text-wrap: balance; }
+h3 { font-size: 16.5px; margin: 18px 0 6px; color: var(--accent); }
+p { margin: 0 0 10px; }
+.lede { font-size: 17px; color: var(--fg); }
+.meta { font-family: var(--font-mono); font-size: 12.5px; color: var(--muted); }
+section { display: grid; gap: 6px; min-width: 0; }
+.key { background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--accent); padding: 14px 18px; border-radius: 4px; }
+.key ul { margin: 6px 0 0; padding-left: 20px; }
+ul, ol { margin: 4px 0 10px; padding-left: 22px; }
+li { margin: 3px 0; }
+code, .mono { font-family: var(--font-mono); font-size: .9em; }
+.eq { font-family: var(--font-mono); font-size: 13.5px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 10px 14px; overflow-x: auto; white-space: pre; line-height: 1.7; }
+figure { margin: 8px 0 4px; display: grid; gap: 6px; min-width: 0; }
+.strip { overflow-x: auto; background: #fff; border: 1px solid var(--line); border-radius: 4px; }
+.strip img { display: block; max-width: none; height: auto; }
+.strip.fit img { max-width: 100%; }
+figcaption { font-size: 13.5px; color: var(--muted); }
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+th, td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { font-weight: 500; color: var(--muted); font-size: 12.5px; }
+tr:last-child td { border-bottom: none; }
+.pill { display: inline-block; font-family: var(--font-mono); font-size: 11.5px; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; }
+.ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+.warnbox { border-left: 3px solid var(--accent2); background: var(--panel); border-top: 1px solid var(--line); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 12px 16px; border-radius: 4px; }
+pre.mermaid { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 10px; overflow-x: auto; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.grid2 > * { min-width: 0; }
+a { color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">ps-Ti 项目 · 进度汇报 · 2026-12-14 08:00（北京时间）</div>
+  <h1>皮秒激光单脉冲烧蚀 Ti6Al4V 的羽流仿真：建模思路与逐帧结果</h1>
+  <p class="lede">10 ps / 1030 nm 激光单次打在 Ti6Al4V 上，在 1 atm 空气中产生的等离子体羽流。我们从靶材里一层材料怎样被去除算起，一直算到相机拍到的样子，得到 10–800 ns 的仿真侧视逐帧图。</p>
+  <div class="meta">仓库 JolinChenxx/PlasmaPlume-psTi · 预注册 docs/PREREG_psTi.md A1–A8.4 · 任务卡 T002 · 工作站 64 核</div>
+</header>
+
+<section>
+  <div class="key">
+    <strong>先说结论</strong>
+    <ul>
+      <li>9 个预注册成员（10 / 30 mW，以及速度、光斑和辐射冷却的区间成员）和 3 档网格的分辨率检查都已算到 1000 ns，并生成了 18 个延时（10–800 ns）的合成相机帧。</li>
+      <li>羽流形态：先形成一根约 60–70 µm 宽、向前伸长的柱；约 150 ns 起，顶端在空气中卷成蘑菇头。800 ns 时 30 mW 的羽流高约 540 µm，10 mW 的约 220 µm。</li>
+      <li>亮度：对焦图的峰值亮度在 10–20 ns 最高，之后下降。按 ns 实验默认的 250 µm 离焦看，10 mW 的整体亮度在 200–400 ns 才达到最大，因为羽流在长大。</li>
+      <li>可信程度：帧的形状和前沿位置在三档网格下一致（差别不超过 1 个像素）；绝对亮度还有约 ±20% 的网格误差。v1 没有冷凝、纳米颗粒发光和 TiO/AlO 分子带，后期亮度可能偏高。相机参数用的是 ns 实验那套系统的默认值。</li>
+    </ul>
+  </div>
+  <figure>
+    <div class="strip"><img src="figs/COMPACT_focus_log.png" alt="30 mW 与 10 mW 单脉冲在 10、30、60、100、200、400、600、800 ns 的对焦合成帧，对数色标" width="1500"></div>
+    <figcaption>图 1　主结果：30 mW（上）和 10 mW（下）的合成侧视帧，b 滤光片（498–522 nm），计入自吸收，对焦，两行共用一个绝对辐亮度对数色标。靶面在每格底边，激光从上方垂直入射。</figcaption>
+  </figure>
+  <figure>
+    <div class="strip"><img src="figs/COMPACT_camera_defocus250_8bit.png" alt="同一批帧按 250 微米离焦和 10.7 微米像素、8 位灰度显示" width="1500"></div>
+    <figcaption>图 2　同一批帧按 ns 实验相机的默认参数显示：250 µm 离焦、10.7 µm 像素、8-bit，每个功率一个增益。离焦模糊盘（半径约 109 µm）比早期羽流还大，所以早期看上去是一团光斑。</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>一、仿真对象与实验条件</h2>
+  <div class="tbl"><table>
+    <tr><th>量</th><th>取值</th><th>来源</th></tr>
+    <tr><td>激光</td><td>10 ps，1030 nm，1 kHz，单脉冲（n = 1）</td><td>实验表 1</td></tr>
+    <tr><td>功率 → 脉冲能量</td><td>10 mW → 10 µJ；30 mW → 30 µJ</td><td>E = P / f</td></tr>
+    <tr><td>光斑半径 w0（1/e²）</td><td>31 µm（区间 27–32 µm）</td><td>表 1，导师给的不确定度</td></tr>
+    <tr><td>中心通量 F0</td><td>10 mW：0.66 J/cm²；30 mW：1.99 J/cm²</td><td>F0 = 2E / (π w0²)</td></tr>
+    <tr><td>靶材</td><td>Ti6Al4V（原子分数 Ti 0.862、Al 0.102、V 0.036）</td><td>ASTM 成分</td></tr>
+    <tr><td>环境</td><td>空气，1 atm，293 K</td><td>用户确认</td></tr>
+    <tr><td>相机</td><td>与 ns 实验同一套侧视系统：10 ns 门宽，滤光片 a/b/c，10.7 µm/像素，NA 0.4，离焦 0/250/500 µm</td><td>ns 实验默认值，ps 元数据未到</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2>二、整体建模链</h2>
+  <p>整条链分三段：靶材里的源（0 → 0.5 ns）、空气中的二维羽流（0.5 → 1000 ns）、合成相机。每一段的形式和参数在看到结果之前都写进了预注册，没有用任何实验图像调参。</p>
+  <pre class="mermaid">
+flowchart LR
+  A["激光 10 ps<br/>F(r) 高斯"] --> B["一维双温流体<br/>（每个环带）"]
+  B -->|"G1 未通过：坑深只有实测的 0.3–0.5 倍"| C["半经验源 A<br/>实测坑深 + 峰值态<br/>+ 等熵释放 + 速度闭合"]
+  C --> D["0.5 ns 交接<br/>汽相弹道投放到 (r,z) 网格"]
+  D --> E["PLUTO 二维轴对称 LTE 流体<br/>S1 → S2 → S3 守恒重映射"]
+  E --> F["合成相机<br/>LTE 谱线 + 连续谱<br/>自吸收 · 门控 · 像素 · 离焦"]
+  F --> G["10–800 ns 逐帧图<br/>+ 指标"]
+  </pre>
+
+  <h3>2.1 源：先做第一性原理，未通过门槛后改为半经验源 A</h3>
+  <p><strong>第一性原理尝试。</strong>每个环带做一维拉格朗日双温流体：</p>
+  <ul>
+    <li>电子温度 Te 和晶格温度 Tl 分开演化，电子热容、电声耦合 G 和热导取自 Hobmaier 2026 的 Ti6Al4V 表；</li>
+    <li>光学吸收用随密度和电子温度变化的 Drude 模型加传输矩阵；</li>
+    <li>物态方程（EOS）有两套（临界温度 12 kK 和 15.5 kK），各有亚稳区；</li>
+    <li>材料达到旋节线时判为碎裂去除。</li>
+  </ul>
+  <p>预注册的门槛 G1 要求：单脉冲阈值在 0.17–0.31 J/cm²，1 J/cm² 时坑深 27–60 nm。两套 EOS，再加上一次 EOS 修订（Cowan 离子模型），结果都是阈值 0.35–0.45 J/cm²、坑深只有实测的 0.3–0.53 倍，<span class="pill bad">未通过</span>。数值检查（能量守恒 0.09%、网格与时间步收敛）都正常。诊断表明实测坑深介于"0.5 ns 时已去除的深度"和"仍处于过热状态的液层"之间；晚期蒸发（约 50 nm/µs）和液体层裂（Ti 液体抗拉强度 4–7 GPa，高于实际受到的 2.6–3.1 GPa）都补不上这个差距。</p>
+  <p><strong>半经验源 A（用户同意采用，预注册 A5/A5.1）。</strong>"去除多少"取实测，"以什么状态、多快离开"仍由物理计算给出：</p>
+  <ol>
+    <li><strong>每个环带的去除质量</strong>：来自 Cheng 2009 实测的坑深–通量关系 d(F)（保序回归，在 ln F 上插值），按高斯光斑逐环计算。</li>
+    <li><strong>热力学状态</strong>：每个质量元取一维双温流体里它达到过的峰值比内能 e_peak（晶格 + 电子）及对应密度。</li>
+    <li><strong>汽相分数和温度</strong>：从峰值态沿等熵线释放到 1 bar，用两相杠杆规则得汽相分数 x 和释放温度 T_f。</li>
+    <li><strong>速度（闭合关系）</strong>：u = √(2 f_u (e_peak − h_1bar))，即能量守恒给出的定向速度；f_u ∈ {1, 0.5} 作为区间。</li>
+  </ol>
+  <div class="tbl"><table>
+    <tr><th>源 A（w0 = 31 µm，EOS-L）</th><th>10 mW</th><th>30 mW</th></tr>
+    <tr><td>去除质量</td><td>0.100 ng</td><td>0.426 ng</td></tr>
+    <tr><td>汽相分数 / 汽相质量</td><td>0.45 / 0.045 ng</td><td>0.57 / 0.242 ng</td></tr>
+    <tr><td>汽相平均速度（f_u = 1）</td><td>2.6 km/s</td><td>4.1 km/s</td></tr>
+    <tr><td>汽相动能</td><td>0.16 µJ</td><td>2.38 µJ</td></tr>
+  </table></div>
+  <figure>
+    <div class="strip fit"><img src="figs/source_frames_1d.png" alt="一维双温流体在 −10 到 500 ps 的密度和温度剖面" width="1200"></div>
+    <figcaption>图 3　一维双温流体的逐帧剖面（30 mW 光斑中心，−10 到 500 ps）：电子先被加热，几十 ps 内与晶格达到平衡；表层膨胀去除，同时一道压缩波进入靶内。源 A 用的是这类计算给出的峰值态。</figcaption>
+  </figure>
+
+  <h3>2.2 交接（t_h = 0.5 ns，预注册 A8 §1）</h3>
+  <ul>
+    <li>每个被去除的质量元按 z = u·t_h 沿 +z 弹道飞行；其中的汽相质量 x·dμ 放进所在的 (r, z) 网格单元，按环带面积在径向分摊。</li>
+    <li>单元状态按守恒组合：ρ = ρ_v + ρ_air，Y = ρ_v/ρ。动量守恒；单元内的速度弥散和汽相与空气的非弹性混合都热化为内能。温度和压力由 LTE 表反演。</li>
+    <li>凝聚相（1 − x）不放进气体，单独记录，留给后续的纳米颗粒相。</li>
+    <li>核对：PLUTO 读入后的总能量与交接时相对差 6×10⁻⁷。30 mW 时 0.5 ns 的汽相前沿约在 4 µm。</li>
+  </ul>
+  <figure>
+    <div class="strip fit"><img src="figs/handoff_vapour_th.png" alt="0.5 ns 时汽相在 r-z 平面的密度分布" width="1200"></div>
+    <figcaption>图 4　交接时刻（0.5 ns）汽相在 (r, z) 平面的密度：左 10 mW，右 30 mW。</figcaption>
+  </figure>
+
+  <h3>2.3 空气中的二维羽流（PLUTO 4.4，r–z 轴对称）</h3>
+  <p>解的是带源项的可压缩欧拉方程，示踪量 Y 是金属质量分数：</p>
+  <div class="eq">∂ρ/∂t + ∇·(ρv) = 0
+∂(ρv)/∂t + ∇·(ρvv + pI) = 0
+∂E/∂t + ∇·[(E + p)v] = ∇·(κ∇T) + ∇·[(h_met − h_air) ρD∇Y] − 4π·NEC(ρ,T,Y)
+∂(ρY)/∂t + ∇·(ρYv) = ∇·(ρD∇Y)
+E = ρ e(ρ,T,Y) + ½ρ|v|²,   p = p(ρ,T,Y)   ← LTE 表</pre>
+  <ul>
+    <li><strong>物态与组分（LTE 表，91 × 146 × 11 个节点）</strong>：Ti、Al、V 和空气各元素的 Saha 电离平衡（NIST 能级），加上 N₂、O₂、NO、TiO、TiO₂、AlO、VO 等分子（NASA-9 多项式），用元素势对偶牛顿法求解。表给出 e、p、n_e、各物种数密度和能级布居。</li>
+    <li><strong>热传导 κ</strong>：电子部分 κ_e = 3.16 n_e k²T / (m_e ν)，其中 ν = ν_ei（NRL 公式，按 Σz²n_z 计）+ ν_en；重粒子部分用硬球 Chapman–Enskog 公式。未导出的高价离子用残余电荷闭合（Z = 2），在羽流温区只占电子的 ≤ 2–16%。</li>
+    <li><strong>扩散</strong>：金属与空气之间的二元 Fick 扩散 D（硬球），并在能量方程里带上焓通量 (h_met − h_air) = ∂h/∂Y|_p,T。</li>
+    <li><strong>辐射冷却</strong>：净发射系数 NEC，包括 Ti/Al/V/N/O/Ar 的 NIST 谱线（I–II 级）和 Kramers 自由–自由与复合连续谱。光薄为基准，"共振线全部俘获"作区间；设有不低于环境温度的限幅，实测从未触发（限幅量约 10⁻⁸⁶ J）。</li>
+    <li><strong>边界</strong>：z = 0 是平整的反射壁，且绝热（单脉冲没有坑）；r = 0 为轴；外边界为出流。0.5 ns 之后没有激光，也没有新的质量源。</li>
+  </ul>
+  <p><strong>分段守恒重映射。</strong>早期需要几十 nm 的网格，后期需要毫米级的计算域，所以分三段计算。每段结束时把最后一个快照按体积重叠守恒地平均到下一段网格上，质量、动量和总能量都守恒，并检查外边界是否仍未被扰动。</p>
+  <div class="tbl"><table>
+    <tr><th>段</th><th>时间</th><th>计算域（r × z）</th><th>网格（标准 / 粗 / 细）</th></tr>
+    <tr><td>S1</td><td>0.5 → 5 ns</td><td>80 × 60 µm</td><td>Δr 0.4 µm，Δz 0.05 µm（三档共用）</td></tr>
+    <tr><td>S2</td><td>5 → 50 ns</td><td>300 × 300 µm</td><td>0.5 / 1 / 0.25 µm</td></tr>
+    <tr><td>S3</td><td>50 → 1000 ns</td><td>1200 × 1200 µm</td><td>2→4 µm / 4→8 µm / 1→2 µm（600 µm 处加粗）</td></tr>
+  </table></div>
+
+  <h3>2.4 合成相机（预注册 A8 §3）</h3>
+  <ul>
+    <li><strong>发射与吸收</strong>：
+      <ul>
+        <li>谱线取滤光片带内的 NIST 谱线（b 带共 204 条，其中 Ti I 40 条、Ti II 13 条、V I 29 条），上能级布居按 LTE 计算，只考虑多普勒展宽（没有 Ti 的 Stark 数据）。</li>
+        <li>连续谱用 Kramers 自由–自由加复合，与流体辐射冷却里的处理一致。</li>
+      </ul></li>
+    <li><strong>辐射传输</strong>：沿视线穿过轴对称的同心壳层，逐波长求形式解，同时算光薄和自吸收两种情形。凡是会发光或会吸收的壳层和谱线都参与计算，相互重叠的谱线放在同一波长网格上。羽流在 b 带光学很厚，自吸收后的亮度只有光薄值的约 1/40。</li>
+    <li><strong>相机</strong>：
+      <ul>
+        <li>每帧积分 [t, t + 10 ns] 的门内亮度（快照间隔 2.5 ns，按分段线性精确积分）；</li>
+        <li>按 10.7 µm 的像素行做重叠平均，不做点采样；</li>
+        <li>几何离焦用均匀圆盘模糊（半径 = 0.436 × 离焦量），三档离焦都算。</li>
+      </ul></li>
+    <li><strong>输出</strong>：每个像素的绝对辐亮度（W m⁻² sr⁻¹）；另有 8-bit 渲染，每个系列一个增益，因为实验增益未知。</li>
+  </ul>
+</section>
+
+<section>
+  <h2>三、成员与结果</h2>
+  <div class="tbl"><table>
+    <tr><th>成员</th><th>设置</th><th>作用</th><th>状态</th></tr>
+    <tr><td>M1 / M2</td><td>30 / 10 mW，w0 31 µm，f_u 1，NEC 光薄</td><td>中心成员</td><td><span class="pill ok">完成</span></td></tr>
+    <tr><td>M3 / M4</td><td>30 / 10 mW，f_u 0.5</td><td>速度闭合区间</td><td><span class="pill ok">完成</span></td></tr>
+    <tr><td>M5 / M7</td><td>30 / 10 mW，NEC 共振线俘获</td><td>辐射冷却区间</td><td><span class="pill ok">完成</span></td></tr>
+    <tr><td>M6 / M8 / M9</td><td>30 mW w0 27；10 mW w0 27；30 mW w0 32</td><td>光斑区间</td><td><span class="pill ok">完成</span></td></tr>
+    <tr><td>M1c</td><td>30 mW，S2/S3 网格加粗一倍</td><td>分辨率检查</td><td><span class="pill ok">完成</span></td></tr>
+    <tr><td>M1f / M2f</td><td>30 / 10 mW，S2/S3 网格加细一倍</td><td>分辨率检查</td><td><span class="pill warn">10–40 ns 已成像，50–800 ns 成像中</span></td></tr>
+  </table></div>
+
+  <figure>
+    <div class="strip"><img src="figs/HEADLINE_P30_P10_b_sa_focus_8bit.png" alt="30 和 10 mW 全部 18 个延时的 8 位合成帧" width="2600"></div>
+    <figcaption>图 5　全部 18 个延时（10–800 ns），8-bit，每个功率一个增益，对焦。可左右拖动查看。</figcaption>
+  </figure>
+  <figure>
+    <div class="strip"><img src="figs/P30_brackets_b_sa_focus_log.png" alt="30 mW 中心成员与区间成员对比" width="2600"></div>
+    <figcaption>图 6　30 mW 的中心成员与区间成员（NEC 共振线俘获；w0 27 / 32 µm），共用一个对数色标。换辐射冷却算法几乎不影响结果，因为辐射只带走约 0.5% 的能量。光斑越小，中心通量越高，羽流越细长、越快。</figcaption>
+  </figure>
+  <figure>
+    <div class="strip"><img src="figs/P10_members_b_sa_focus_log.png" alt="10 mW 四个成员对比" width="2600"></div>
+    <figcaption>图 7　10 mW 的四个成员：f_u = 1、f_u = 0.5、NEC 共振线俘获、w0 27 µm。</figcaption>
+  </figure>
+
+  <h3>羽流诊断（30 mW 中心成员 M1）</h3>
+  <div class="tbl"><table>
+    <tr><th>t (ns)</th><th>羽流高度 (µm)</th><th>羽流半径 (µm)</th><th>金属质量加权平均 T (K)</th><th>最高 T (K)</th><th>累计辐射 (nJ)</th></tr>
+    <tr><td>10</td><td>60</td><td>38</td><td>2550</td><td>8190</td><td>1.8</td></tr>
+    <tr><td>50</td><td>184</td><td>48</td><td>2410</td><td>6140</td><td>4.7</td></tr>
+    <tr><td>100</td><td>259</td><td>51</td><td>2630</td><td>5760</td><td>6.8</td></tr>
+    <tr><td>200</td><td>339</td><td>79</td><td>2930</td><td>5800</td><td>11</td></tr>
+    <tr><td>400</td><td>435</td><td>91</td><td>3060</td><td>6000</td><td>20</td></tr>
+    <tr><td>800</td><td>539</td><td>105</td><td>2670</td><td>5350</td><td>31</td></tr>
+  </table></div>
+  <p class="meta">高度和半径按 Y_met > 0.01 计。超额总能量约 6.8 µJ，到 1000 ns 只辐射掉约 0.5%。金属蒸气的平均温度（2.5–3 kK）低于 Ti 的沸点（3560 K），这正说明需要冷凝模型（见第五节）。</p>
+</section>
+
+<section>
+  <h2>四、数值验证与独立审核</h2>
+  <div class="grid2">
+    <div class="key">
+      <strong>守恒与一致性</strong>
+      <ul>
+        <li>金属质量在三段之间和整个 1 µs 内守恒，相对误差约 10⁻¹⁶。</li>
+        <li>换段时的超额能量相对变化约 10⁻⁵；段间接续时刻正好是 5 ns 和 50 ns。</li>
+        <li>交接初始场与 PLUTO 读入的能量相差 6×10⁻⁷。</li>
+        <li>辐射限幅从未触发。</li>
+      </ul>
+    </div>
+    <div class="key">
+      <strong>分辨率（G2，要求 < 5%）<span class="pill warn">未达到</span></strong>
+      <ul>
+        <li>30 mW，10–40 ns，自吸收积分亮度：粗→标准 +18–24%，标准→细 +13–14%，单调且增幅在收窄。</li>
+        <li>10 mW：细/标准为 1.21–1.26。</li>
+        <li>形状和前沿位置在三档网格下差别不超过 1 个像素。绝对亮度按约 ±20% 的不确定度报告。</li>
+      </ul>
+    </div>
+  </div>
+  <figure>
+    <div class="strip fit"><img src="figs/P30_resolution3_S2_log.png" alt="三档网格分辨率对比" width="1100"></div>
+    <figcaption>图 8　30 mW、10–40 ns 三档网格对比（1 / 0.5 / 0.25 µm），共用一个对数色标。</figcaption>
+  </figure>
+  <p><strong>astra 独立审核</strong>（每次重大改动前送审，另外每 6 小时做一次完整代码审核）：</p>
+  <div class="tbl"><table>
+    <tr><th>审核</th><th>结论</th><th>处理</th></tr>
+    <tr><td>1213-A 模型搭建</td><td class="bad">NO-GO</td><td>壁面原本被错误地恒温 293 K，改为绝热；扩散限流器里的 Cu 原子质量换成 Ti 合金的；输运表补电荷闭合；dh/dY 改用非均匀网格差分；初始场写绝对压力。写入 A8.1</td></tr>
+    <tr><td>1213-A2 复审</td><td class="ok">GO</td><td>补上换段后的能量检查</td></tr>
+    <tr><td>1213-B / B2 成像链</td><td class="bad">NO-GO</td><td>前景吸收会被加速捷径漏掉、门积分在晚期错位最多 0.8 ns、仅有吸收的行被跳过，均已修正并加测试</td></tr>
+    <tr><td>1213-C、1214-D、1214-E 定期审核</td><td class="ok">无阻断</td><td>出图在统一画幅上做离焦；只接冻结时刻的快照；混合像素尺度直接报错等，均已修正</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2>五、已知局限（都已写进预注册）</h2>
+  <div class="warnbox">
+    <ol>
+      <li><strong>没有冷凝和纳米颗粒。</strong>LTE 气体表不允许过饱和蒸气凝结。实际上 2.5–3 kK、1 atm 的 Ti 蒸气会迅速成核成纳米颗粒，带走原子并放出潜热；颗粒本身也会发出连续谱。后期原子线可能偏亮、衰减偏慢。这是最主要的局限，也是下一步首选的物理改进（属于新机制，按规定须先写预注册并征得同意）。</li>
+      <li><strong>没有 TiO / AlO 分子带发射</strong>：TiO 的 α 带头（516.7 nm）落在 b 带内。</li>
+      <li><strong>相机参数是 ns 实验的默认值</strong>：滤光片、像素、离焦和延时列表都是。拿到实验元数据后只需重新成像，不必重算羽流。</li>
+      <li><strong>源 A 是半经验的</strong>：去除质量来自实测坑深；峰值态若已在两相区，释放过程按均匀态近似处理（A8.3）。</li>
+      <li><strong>网格</strong>：绝对亮度约 ±20%。</li>
+      <li><strong>没有 Stark 展宽</strong>（缺 Ti 数据）；输运参数是数量级值（C 级）。</li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <h2>六、到 14:00 交付的剩余步骤</h2>
+  <ol>
+    <li>M1f / M2f 的 50–800 ns 帧成像完成后，补全 50–800 ns 的分辨率对比，并给出一个标明为估计值的"收敛后亮度"。</li>
+    <li>整理交付包：各成员的逐帧图（对焦和离焦、绝对辐亮度和 8-bit），以及亮度、尺寸、质心随时间的指标表（每个成员只用一个增益重新计算）。</li>
+    <li>交付前送 astra 做一次结论审核，然后在 14:00 前交付。</li>
+    <li>收到实验图像和元数据后：先封存导入，再按实验的延时、滤光片和像素重新成像，然后按预注册 §6 的规则对比。</li>
+  </ol>
+</section>
+
+</div>
