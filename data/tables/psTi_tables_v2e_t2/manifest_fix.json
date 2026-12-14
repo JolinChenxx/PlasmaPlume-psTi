@@ -1,0 +1,15 @@
+{
+ "source": "D:\\sim_runs\\psTi\\tables\\psTi_tables_v2e_t",
+ "failed_nodes": 17457,
+ "identity_max_rel": 1.98408925589699e-16,
+ "g1min": 0.01,
+ "nodes_np_exceeding_total_before": null,
+ "files": {
+  "eos.bin": "79bac94102135bc73a2f7d8e87ee94e8b81332b0815b0944b7b5bc028e5bb24e",
+  "species.bin": "2856b94879f00992d03ebf44f869f36957d887ac762e25dc4eaba18a6480e247",
+  "pop.bin": "4123fc7b25b6a7fc4db42a9ad44294701cd98e36af0f11192f8f941d7254b820",
+  "opt.bin": "3b4fbf305aef9ab70545f726012ddea2c803b1ae100b810edb016fd650cae5f7",
+  "cond.bin": "43b1e6512a7edb0cc5acc198203041afc5e17d07d30498bf00a86537621968ee",
+  "g1min.txt": "ba48494c94263082e10192094cc806a8a20e0fe6d5f38bf7e933db76365727bd"
+ }
+}
