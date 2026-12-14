@@ -359,3 +359,8 @@ eos.bin (e, p, n_e) is rebuilt with the condensed phase. Transport is recomputed
    - Each member reports the fraction of metal mass in cells whose interpolation stencil touches a failed node.
 3. **Handoff:** the internal energy is deposited extensively, Σ_i m_i e(ρ_cell, T_f,i, 1), with ρ_cell the deposited density of the parcel's cell. The loaded-versus-handoff total energy check of the chain is kept.
 4. **Reading:** N and E are reported as two scenarios, not as proven bounds on the condensed mass or the brightness. Lagging evaporation on reheating can exceed E's equilibrium inventory.
+- A9.1 addendum (astra 1214-psTi-F2, conditional GO):
+  - Element-balance acceptance ≤ 1e-8 applies to nodes with condensed phases. Gas-only nodes keep the v1 acceptance of the gas solver (≤ 1e-7).
+  - The builder writes a validation block to the manifest: non-finite, non-positive and non-monotone e/p counts, and failed-node counts in total and above 1500 K.
+  - Members start only if the EOS validation counts are zero.
+  - `np.trapezoid` is replaced by `scipy.integrate.trapezoid` (NumPy 1.26 compatibility).

@@ -63,7 +63,8 @@ def np_fields(s):
     lam = np.linspace(300e-9, 1100e-9, 401)
     x = np.minimum(h * c / (lam * k * s.T), 700.0)
     Bl = 2 * h * c * c / lam ** 5 / np.expm1(x)
-    out["nec_np"] = 6 * np.pi * efv * float(np.trapezoid(Bl / lam, lam))
+    from scipy.integrate import trapezoid   # NumPy 1.26-compatible (astra 1214-psTi-F2)
+    out["nec_np"] = 6 * np.pi * efv * float(trapezoid(Bl / lam, lam))
     return out
 
 
@@ -171,6 +172,17 @@ def main(argv=None):
                     else:
                         col[bad] = np.interp(lt[bad], lt[good], col[good])
     nrep = repair_monotone(f, lt)
+    # astra 1214-psTi-F2: validate the released EOS fields on every inversion row
+    val = {"nonfinite_eos": int(sum((~np.isfinite(f[k])).sum() for k in ("e", "p", "ne"))),
+           "nonpositive_e_or_p": int(((f["e"] <= 0) | (f["p"] <= 0)).sum()),
+           "nonmonotone_e": int((np.diff(f["e"], axis=1) <= 0).sum()),
+           "nonmonotone_p": int((np.diff(f["p"], axis=1) <= 0).sum())}
+    if CONDENSE:
+        fm = f["failmask"]
+        val["failed_nodes"] = int(np.nansum(fm))
+        Tg = 10.0 ** lt
+        val["failed_nodes_T_ge_1500K"] = int(np.nansum(fm[:, Tg >= 1500.0, :]))
+        val["failed_nodes_T_ge_1500K_Y_gt_0"] = int(np.nansum(fm[:, Tg >= 1500.0, 1:]))
     axes = {"log10_rho": lr, "log10_T": lt, "Y_met": Y}
     a.out.mkdir(parents=True, exist_ok=True)
     write_bin(a.out / "eos.bin", axes, {k: f[k] for k in ("e", "p", "ne", "dchi_eV")})
@@ -182,7 +194,7 @@ def main(argv=None):
     repo = Path(__file__).resolve().parents[3]
     commit = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     man = {"config": cfg, "registry_sha256": params.registry_hash(), "code_commit": commit, "seconds": round(time.time() - t0, 1),
-           "failures": nfail, "monotone_repairs": nrep, "e_min": float(np.nanmin(f["e"])), "condense": CONDENSE,
+           "failures": nfail, "monotone_repairs": nrep, "e_min": float(np.nanmin(f["e"])), "condense": CONDENSE, "validation": val,
            "files": {fn: _sha(a.out / fn) for fn in ("eos.bin", "species.bin", "opt.bin", "pop.bin", "cond.bin") if (a.out / fn).exists()}}
     (a.out / "manifest.json").write_text(json.dumps(man, indent=1, default=str))
     print(json.dumps({k: man[k] for k in ("seconds", "failures", "e_min")}))
