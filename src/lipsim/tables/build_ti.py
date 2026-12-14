@@ -31,7 +31,7 @@ POP = {"Ti": [0, 1], "Al": [0, 1], "V": [0, 1], "N": [0, 1], "O": [0, 1], "Ar": 
 OPT = ["nec_thin", "nec_trap"]
 CONDENSE = False   # set by --condense (PREREG_psTi A9): equilibrium-condensation tables v2e
 COND_FIELDS = ["c_Ti", "c_Al", "c_V", "c_TiO", "c_TiO2", "c_Ti2O3", "c_Ti3O5", "c_Al2O3", "c_VO", "c_V2O3",
-               "fv_np", "Efv_np", "Ycond", "nec_np"]
+               "fv_np", "Efv_np", "Ycond", "nec_np", "failmask"]
 METAL_LIKE = ("Ti", "Al", "V", "TiO", "Ti2O3", "Ti3O5", "VO", "V2O3")
 
 
@@ -59,7 +59,11 @@ def np_fields(s):
     out["fv_np"] = fv
     out["Efv_np"] = efv
     out["Ycond"] = mcond_met / max(s.rho * s.Y, 1e-300) if s.Y > 0 else 0.0
-    out["nec_np"] = 6 * np.pi * efv * 2 * h * c * c * (k * s.T / (h * c)) ** 5 * 24.0 * 1.0369277551433699
+    # A9 §3 / astra 1214-psTi-F item 1: Planck integral over the declared band 300-1100 nm only (E constant there)
+    lam = np.linspace(300e-9, 1100e-9, 401)
+    x = np.minimum(h * c / (lam * k * s.T), 700.0)
+    Bl = 2 * h * c * c / lam ** 5 / np.expm1(x)
+    out["nec_np"] = 6 * np.pi * efv * float(np.trapezoid(Bl / lam, lam))
     return out
 
 
@@ -73,7 +77,12 @@ def _row(args):
     from lipsim.optics import props_ti as pt
     lrho, Y, lts = args
     out = []
-    for lt in lts:
+    order = np.argsort(lts)[::-1] if CONDENSE else np.arange(len(lts))   # A9: hot -> cold continuation of the assemblage
+    if CONDENSE:
+        mt._HINT.clear()
+    res = {}
+    for ii in order:
+        lt = lts[ii]
         try:
             s = mt.equilibrium(10.0 ** lrho, 10.0 ** lt, float(Y), condense=CONDENSE)
             d = {"e": s.e, "p": s.p, "ne": s.ne, "dchi_eV": s.dchi_eV, "fail": 0.0}
@@ -82,8 +91,9 @@ def _row(args):
             d["nec_trap"] = pt.nec(s, "trap")
             if CONDENSE:
                 d.update(np_fields(s))
-                d["nec_thin"] += d["nec_np"]     # A9 §3: NP thermal emission in the PLUTO cooling (thin, both limits)
-                d["nec_trap"] += d["nec_np"]
+                d["failmask"] = 0.0
+                d["nec_thin"] += d["nec_np"]     # A9.1: NEC_LIMIT 0 = gas thin + NP thin (maximum-loss case)
+                # nec_trap (NEC_LIMIT 1) stays gas-only with trapped resonance lines: minimum-loss case (A9.1)
             for el, zs in POP.items():
                 for z in zs:
                     q = s.Q[el][z] if (s.Q and el in s.Q) else 1.0
@@ -95,8 +105,9 @@ def _row(args):
             d.update({f"nQ_{el}{z}": np.nan for el, zs in POP.items() for z in zs})
             if CONDENSE:
                 d.update({k: np.nan for k in COND_FIELDS})
-        out.append(d)
-    return out
+                d["failmask"] = 1.0
+        res[ii] = d
+    return [res[ii] for ii in range(len(lts))]
 
 
 def repair_monotone(fields: dict, lt: np.ndarray) -> int:

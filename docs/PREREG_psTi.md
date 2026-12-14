@@ -335,3 +335,27 @@ eos.bin (e, p, n_e) is rebuilt with the condensed phase. Transport is recomputed
 - The frames are shown as the N–E envelope.
 - A frame feature counts as robust only if it appears in both limits.
 - The brightness decay and plume size versus time are reported for both.
+
+### A9.1 (2026-12-14 10:00 UTC+8): fixes from astra 1214-psTi-F (NO-GO), before any v2 run
+1. **NP cooling:**
+   - The Planck integral is taken over the declared 300–1100 nm band only.
+   - NP cooling becomes a bracket, chosen by the existing NEC_LIMIT switch:
+     - NEC_LIMIT 0 = gas thin + NP thin (maximum-loss case);
+     - NEC_LIMIT 1 = gas with trapped resonance lines and no NP loss (minimum-loss case).
+   - Members M1e/M2e use NEC_LIMIT 0. Twins M1e-t/M2e-t with NEC_LIMIT 1 are added when cores allow.
+   - The test row quoted in the review used ρ = 10 kg/m³ (log10 ρ = 1). The f_v ≈ 2.1–2.5e-3 there is consistent with the condensed-density bound.
+2. **Solver:**
+   - The barrier result only proposes the initial active set.
+   - The KKT system on the active set is solved directly with Jacobi and constraint-row scaling.
+   - Phases with negative amounts are removed; violated inactive phases are added.
+   - The element potentials of starved elements (gas share < 1e-12) are projected onto the active saturation equalities.
+   - Acceptance requires, checked independently:
+     - element balance ≤ 1e-8;
+     - active saturation equalities ≤ 1e-5 in ln S;
+     - inactive feasibility ≤ 1e-6;
+     - N_j ≥ 0.
+   - Otherwise the node fails. Table rows are computed from hot to cold, with the last converged assemblage as a continuation hint.
+   - Failed nodes are filled as in v1 and recorded in cond.bin `failmask`.
+   - Each member reports the fraction of metal mass in cells whose interpolation stencil touches a failed node.
+3. **Handoff:** the internal energy is deposited extensively, Σ_i m_i e(ρ_cell, T_f,i, 1), with ρ_cell the deposited density of the parcel's cell. The loaded-versus-handoff total energy check of the chain is kept.
+4. **Reading:** N and E are reported as two scenarios, not as proven bounds on the condensed mass or the brightness. Lagging evaporation on reheating can exceed E's equilibrium inventory.

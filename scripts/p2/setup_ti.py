@@ -96,13 +96,15 @@ def build_state(P_mW, w0_um, f_u, member, tables, er_um, ez_um, all_mass=False):
     prof = ho.ring_profiles(runs, rings_l, f_u)
     if all_mass:   # PREREG_psTi A9 §5 (limit E): vapour AND condensed parts of source A enter the gas at T_f
         prof = [None if p is None else {**p, "x": np.ones_like(p["x"])} for p in prof]
-    fields, np_list, tot, grid_tot = ho.deposit(rings_l, prof, er_um * 1e-6, ez_um * 1e-6, T_H)
+    e_t, lT = table(tables / "eos.bin", "e")
+    p_amb_T = P.get("psTi_ambient")["T_K"]
+    e_of = (lambda r, T: e_t(r, np.maximum(T, p_amb_T), 1.0)) if all_mass else None   # A9 / astra 1214-psTi-F item 3
+    fields, np_list, tot, grid_tot = ho.deposit(rings_l, prof, er_um * 1e-6, ez_um * 1e-6, T_H, e_of=e_of)
     if tot["lost_Mv"] > 1e-6 * tot["Mv"]:  # num
         raise ValueError(f"vapour outside the S1 grid: {tot['lost_Mv'] / tot['Mv']:.2e} of Mv")
     vol = np.pi * (er_um[1:, None] ** 2 - er_um[:-1, None] ** 2) * np.diff(ez_um)[None, :] * 1e-18  # m^3, [nr, nz]
     rho_v = fields["rho_v"]
     Mv = rho_v * vol
-    e_t, lT = table(tables / "eos.bin", "e")
     p_t, _ = table(tables / "eos.bin", "p")
     p_amb, T_amb = P.get("psTi_ambient")["p_Pa"], P.get("psTi_ambient")["T_K"]
     ra = ambient_rho(p_t, p_amb, T_amb)
@@ -113,7 +115,10 @@ def build_state(P_mW, w0_um, f_u, member, tables, er_um, ez_um, all_mass=False):
     Y = np.where(has, rho_v / rho, 0.0)
     pz_v = Mv * fields["vz"]                                    # kg m/s (vapour momentum; air at rest)
     ke_v = Mv * (0.5 * fields["vz"] ** 2 + fields["ke_spread"])  # J, directed + intra-cell spread (thermalised below)
-    ev = np.where(has, e_t(np.maximum(rho_v, 1e-12), np.maximum(fields["T"], T_amb), 1.0), 0.0)  # J/kg at T_f, Y = 1
+    if "eint" in fields:   # extensive parcel energies (A9 limit E)
+        ev = np.where(has, fields["eint"] / np.maximum(rho_v, 1e-300), 0.0)
+    else:
+        ev = np.where(has, e_t(np.maximum(rho_v, 1e-12), np.maximum(fields["T"], T_amb), 1.0), 0.0)  # J/kg at T_f, Y = 1
     m = rho * vol
     vz = pz_v / m
     E_int = Mv * ev + ra * vol * ea + ke_v - 0.5 * m * vz ** 2   # J: total energy minus the bulk kinetic energy

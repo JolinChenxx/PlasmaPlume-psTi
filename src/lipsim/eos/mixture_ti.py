@@ -266,42 +266,99 @@ def _condense(lam, n, c, a, Nv, els, idx, cond):
             lam, f, n, sl = lam + t * d, fn, nn, sn
         mu *= 0.1
         f, n, sl = F(lam, mu)
-    Ncv = scale * mu * 10.0 / sl           # multipliers at the last converged mu
-    act = [k for k in range(len(comps)) if Ncv[k] > 1e-6 * scale]   # num: barrier multipliers of inactive phases are ~mu
-    # KKT polish on the active set (exact complementarity); rejected if it breaks feasibility or sign
-    polished = False
-    if act:
+    Ncv = scale * mu * 10.0 / sl           # barrier multipliers at the last converged mu: initial active set only
+    act = [k for k in range(len(comps)) if Ncv[k] > 1e-6 * scale]
+    try:
+        return _kkt_polish(lam, c, a, Nv, els, Ar, b, comps, act, scale)
+    except RuntimeError:
+        hint = [comps.index(h) for h in _HINT.get("act", ()) if h in comps]
+        if hint and sorted(hint) != sorted(act):   # continuation hint: assemblage of the last converged neighbour
+            return _kkt_polish(lam, c, a, Nv, els, Ar, b, comps, hint, scale)
+        raise
+
+
+_HINT = {}
+
+
+def _kkt_polish(lam, c, a, Nv, els, Ar, b, comps, act, scale):
+    act = list(act)
+    # astra 1214-psTi-F item 2: exact KKT on the active set by a Jacobi-scaled Schur complement; accepted only if
+    # element balance, active equalities, inactive feasibility and N >= 0 hold independently; else the node fails.
+    for attempt in range(24):
         l2 = lam.copy()
-        ok = False
-        for it in range(60):
+        Nk = np.zeros(len(act))
+        conv = False
+        for it in range(150):
             ln = c + a @ l2
             if ln.max() > 700.0:
                 break
             nn = np.exp(ln)
             g = Nv - a.T @ nn
-            H = (a.T * nn) @ a + np.diag(1e-14 * Nv)
-            Ac = Ar[act]
-            K = np.block([[H, Ac.T], [Ac, np.zeros((len(act), len(act)))]])
-            rhs = np.concatenate([g, b[act] - Ac @ l2])
-            sol = np.linalg.lstsq(K, rhs, rcond=None)[0]
-            d = sol[:len(els)]
+            H = (a.T * nn) @ a
+            hd = np.diag(H)
+            H = H + np.eye(len(hd)) * (1e-13 * max(hd.max(), 1e-300) + 1e-300)
+            Dg = 1.0 / np.sqrt(np.diag(H))                  # Jacobi scaling; metal directions are fixed by Ac
+            if act:
+                Ac = Ar[act]
+                r = b[act] - Ac @ l2
+                nA = len(act)
+                cs = 1.0 / np.maximum(np.max(np.abs(Ac * Dg[None, :]), axis=1), 1e-300)   # constraint row scaling
+                K = np.block([[Dg[:, None] * H * Dg[None, :], (Ac * Dg[None, :]).T * cs[None, :]],
+                              [cs[:, None] * Ac * Dg[None, :], np.zeros((nA, nA))]])
+                rhs = np.concatenate([Dg * g, cs * r])
+                try:
+                    sol = np.linalg.solve(K, rhs)
+                except np.linalg.LinAlgError:
+                    sol = np.linalg.lstsq(K, rhs, rcond=None)[0]
+                d = Dg * sol[:len(els)]
+                Nk = sol[len(els):] * cs
+            else:
+                d = Dg * np.linalg.solve(Dg[:, None] * H * Dg[None, :], Dg * g)
+            mx = np.max(np.abs(d))
+            if mx > 20.0:
+                d *= 20.0 / mx
             l2 = l2 + d
-            Nk = sol[len(els):]
-            if np.max(np.abs(d)) < 1e-12:
-                ok = True
+            nn_ = np.exp(np.minimum(c + a @ l2, 700.0))
+            Nf_ = np.zeros(len(comps))
+            if act:
+                Nf_[act] = Nk
+            res_ = np.max(np.abs(Nv - a.T @ nn_ - Ar.T @ Nf_) / Nv)
+            eq_ = np.max(np.abs(Ar[act] @ l2 - b[act])) if act else 0.0
+            if mx < 1e-11 or (res_ <= 1e-8 and eq_ <= 1e-5):   # num: lam of a fully condensed element is noise-limited
+                conv = True
                 break
-        polished = ok and np.all(Nk >= 0.0) and np.all(Ar @ l2 - b <= 1e-9)
-        if polished:
-            lam = l2
-            n = np.exp(c + a @ lam)
-            Ncv = np.zeros(len(comps))
-            Ncv[act] = Nk
-    if not act or not polished:
-        Ncv = np.where(Ncv > 1e-6 * scale, Ncv, 0.0)
-    resid = np.abs(Nv - a.T @ n - Ar.T @ Ncv) / Nv
-    if np.max(resid) > 1e-3:
-        raise RuntimeError(f"condensed equilibrium: element residual {np.max(resid):.1e}")
-    return lam, n, {comps[k]: float(Ncv[k]) for k in range(len(comps)) if Ncv[k] > 0.0}
+        if not conv:
+            if act and np.min(Nk) < 0.0:         # a phase must leave the assemblage (e.g. Ti3O5 when TiO2 enters)
+                act.remove(act[int(np.argmin(Nk))])
+                continue
+            raise RuntimeError("condensed equilibrium: KKT polish did not converge")
+        if act:   # projection onto the active saturation equalities in the potentials of STARVED elements only (gas
+            Ac = Ar[act]                       # share < 1e-12: their gas densities underflow, so Newton cannot fix them)
+            n0 = np.exp(np.minimum(c + a @ l2, 700.0))
+            gas_share = (a.T @ n0) / Nv
+            sv = np.where(gas_share < 1e-12)[0]
+            if sv.size:
+                corr = np.linalg.lstsq(Ac[:, sv], b[act] - Ac @ l2, rcond=None)[0]
+                l2 = l2.copy()
+                l2[sv] += corr
+        nn = np.exp(np.minimum(c + a @ l2, 700.0))
+        Nfull = np.zeros(len(comps))
+        Nfull[act] = Nk
+        res = np.abs(Nv - a.T @ nn - Ar.T @ Nfull) / Nv
+        eq_ok = (not act) or np.max(np.abs(Ar[act] @ l2 - b[act])) <= 1e-5   # saturation products to 1e-5 relative
+        inact = [k for k in range(len(comps)) if k not in act]
+        viol = (Ar[inact] @ l2 - b[inact]) if inact else np.zeros(0)
+        if act and np.min(Nk) < 0.0:
+            act.remove(act[int(np.argmin(Nk))])
+            continue
+        if viol.size and np.max(viol) > 1e-6:
+            act.append(inact[int(np.argmax(viol))])
+            continue
+        if np.max(res) <= 1e-8 and eq_ok:
+            _HINT["act"] = tuple(comps[k] for k in act)
+            return l2, nn, {comps[k]: float(Nfull[k]) for k in range(len(comps)) if Nfull[k] > 0.0}
+        raise RuntimeError(f"condensed equilibrium: residual {np.max(res):.1e}")
+    raise RuntimeError("condensed equilibrium: active set did not settle")
 
 
 def equilibrium(rho: float, T: float, Y: float, max_outer: int = 30, condense: bool = False) -> StateTi:
