@@ -1,12 +1,12 @@
----
+﻿---
 id: T003
-title: P2 v2 limit E (equilibrium condensation + NP light, PREREG A9) — tables, members M1e/M2e, frames
+title: P2 v2 limit E (equilibrium condensation + NP light, PREREG A9) 鈥?tables, members M1e/M2e, frames
 owner: codex
-status: ready
+status: running
 depends: []
 milestone: P2
 est_time: tables ~1 h on 60 workers; members ~2-3 h; imaging ~1 h
-started:
+started: 2026-12-14 09:45 UTC+8
 ---
 
 ## Goal
@@ -19,10 +19,10 @@ exactly as T002 but with A9 changes. Highest priority after T002's remaining ima
    `python -m lipsim.tables.build_ti --config configs/tables/psTi_eos_v0.yaml --out D:\sim_runs\psTi\tables\psTi_tables_v2e --workers 60 --condense`
    then `python -m lipsim.tables.transport_ti --src D:\sim_runs\psTi\tables\psTi_tables_v2e --out D:\sim_runs\psTi\tables\psTi_tables_v2e_t`.
    Report manifest: seconds, failures, monotone repairs, e_min (must be > 0). If the spawn ProcessPool fails again,
-   split the job into independent processes per Y node (11 processes, `--threads` is for debugging only) — engineering fix
+   split the job into independent processes per Y node (11 processes, `--threads` is for debugging only) 鈥?engineering fix
    allowed; report it.
    Push the four .bin + cond.bin + manifests to `data/tables/psTi_tables_v2e_t/` with SHA256SUMS (each < 100 MB).
-2. **Members** (8–16 ranks each, all free cores):
+2. **Members** (8鈥?6 ranks each, all free cores):
    | id | setup_ti |
    |---|---|
    | M1e | `--P 30 --w0 31 --fu 1 --all-mass --tables D:\sim_runs\psTi\tables\psTi_tables_v2e_t --out D:\sim_runs\psTi\T003\M1e\S1` |
@@ -31,7 +31,7 @@ exactly as T002 but with A9 changes. Highest priority after T002's remaining ima
    | M4e | `--P 10 --w0 31 --fu 0.5 --all-mass ...` (when cores free) |
    Chain exactly as T002: `python scripts/p2/chain.py <member> --pluto <card exe> --launcher "mpiexec -n N"`.
 3. **Frames**: run_ti per stage (same delays, filters a,b,c, defocus baseline/low/high, --T-source eos) with
-   `--tables D:\sim_runs\psTi\tables\psTi_tables_v2e_t` (cond.bin present → NP emission included; frames npz gets a
+   `--tables D:\sim_runs\psTi\tables\psTi_tables_v2e_t` (cond.bin present 鈫?NP emission included; frames npz gets a
    thin_np component). Push results/T003/<member>/ like T002 (frames_b.npz, quicklooks, metrics, image_summary,
    chain_log, handoff_meta, plume_diag.csv with the same columns + condensed metal mass fraction if easy).
 4. Report tasks/T003.report.md, handoff/to_claude/T003.md. Push M1e frames first.
