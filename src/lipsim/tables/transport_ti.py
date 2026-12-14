@@ -193,7 +193,7 @@ def main(argv=None):
         if not np.all(np.isfinite(v)):
             raise ValueError(f"non-finite values in {k}")
     write_bin(a.out / "opt.bin", ax_o, opt_f)
-    for fn in ("eos.bin", "species.bin", "pop.bin"):
+    for fn in ("eos.bin", "species.bin", "pop.bin", "cond.bin"):   # cond.bin: A9 v2e tables
         if (a.src / fn).exists():
             shutil.copy2(a.src / fn, a.out / fn)
     man = {"source_tables": str(a.src), "added_fields": ["kappa", "D_cuair", "dh_dY"],
@@ -202,7 +202,7 @@ def main(argv=None):
            "Z_RES": Z_RES, "dh_dY_counts": dh_counts,
            "q_res_frac_max_T_le_30kK": float(tf["q_res_frac"][:, 10.0 ** ax["log10_T"] <= 3e4, :].max()),
            "q_res_frac_max_all": float(tf["q_res_frac"].max()),
-           "files": {fn: _sha(a.out / fn) for fn in ("eos.bin", "species.bin", "pop.bin", "opt.bin") if (a.out / fn).exists()}}
+           "files": {fn: _sha(a.out / fn) for fn in ("eos.bin", "species.bin", "pop.bin", "opt.bin", "cond.bin") if (a.out / fn).exists()}}
     (a.out / "manifest_transport.json").write_text(json.dumps(man, indent=1))
     print(json.dumps(man["files"], indent=1))
 

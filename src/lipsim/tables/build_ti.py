@@ -29,6 +29,43 @@ SPECIES = ["TiO", "TiO2", "ALO", "VO", "N2", "O2", "NO", "Ti+0", "Ti+1", "Ti+2",
 
 POP = {"Ti": [0, 1], "Al": [0, 1], "V": [0, 1], "N": [0, 1], "O": [0, 1], "Ar": [0, 1]}
 OPT = ["nec_thin", "nec_trap"]
+CONDENSE = False   # set by --condense (PREREG_psTi A9): equilibrium-condensation tables v2e
+COND_FIELDS = ["c_Ti", "c_Al", "c_V", "c_TiO", "c_TiO2", "c_Ti2O3", "c_Ti3O5", "c_Al2O3", "c_VO", "c_V2O3",
+               "fv_np", "Efv_np", "Ycond", "nec_np"]
+METAL_LIKE = ("Ti", "Al", "V", "TiO", "Ti2O3", "Ti3O5", "VO", "V2O3")
+
+
+def np_fields(s):
+    """A9 §3-4: condensed densities, NP volume fraction f_v, Rayleigh absorption factor sum_j f_v,j E_j, condensed metal
+    mass fraction of the metal, and the thin NP thermal emission (Rayleigh, E constant in lambda):
+    NEC_np = 6 pi (sum f_v E) * 2 h c^2 (kT/hc)^5 * Gamma(5) zeta(5)  [W/m^3/sr]."""
+    from lipsim.eos import condensed_ti as ct
+    from lipsim.eos import mixture_ti as mt
+    AMU = params.get("amu")
+    dens = params.get("psTi_cond_density")
+    Ev = params.get("psTi_np_E")
+    out = {f"c_{k}": 0.0 for k in ct.CONDENSED}
+    fv = efv = mcond_met = 0.0
+    W = {**mt.MASS}
+    for comp, Nj in (s.cond or {}).items():
+        out[f"c_{comp}"] = Nj
+        nu = ct.formula(comp)
+        mform = sum(v * W[e] for e, v in nu.items()) * AMU
+        f = Nj * mform / dens[comp]
+        fv += f
+        efv += f * (Ev["metal_like"] if comp in METAL_LIKE else Ev[comp])
+        mcond_met += Nj * sum(v * W[e] for e, v in nu.items() if e in mt.METALS) * AMU
+    h, c, k = params.get("h"), params.get("c"), params.get("k_B")
+    out["fv_np"] = fv
+    out["Efv_np"] = efv
+    out["Ycond"] = mcond_met / max(s.rho * s.Y, 1e-300) if s.Y > 0 else 0.0
+    out["nec_np"] = 6 * np.pi * efv * 2 * h * c * c * (k * s.T / (h * c)) ** 5 * 24.0 * 1.0369277551433699
+    return out
+
+
+def _init(condense):
+    global CONDENSE
+    CONDENSE = condense
 
 
 def _row(args):
@@ -38,11 +75,15 @@ def _row(args):
     out = []
     for lt in lts:
         try:
-            s = mt.equilibrium(10.0 ** lrho, 10.0 ** lt, float(Y))
+            s = mt.equilibrium(10.0 ** lrho, 10.0 ** lt, float(Y), condense=CONDENSE)
             d = {"e": s.e, "p": s.p, "ne": s.ne, "dchi_eV": s.dchi_eV, "fail": 0.0}
             d.update({f"n_{k}": s.n.get(k, 0.0) for k in SPECIES})
             d["nec_thin"] = pt.nec(s, "thin")
             d["nec_trap"] = pt.nec(s, "trap")
+            if CONDENSE:
+                d.update(np_fields(s))
+                d["nec_thin"] += d["nec_np"]     # A9 §3: NP thermal emission in the PLUTO cooling (thin, both limits)
+                d["nec_trap"] += d["nec_np"]
             for el, zs in POP.items():
                 for z in zs:
                     q = s.Q[el][z] if (s.Q and el in s.Q) else 1.0
@@ -52,6 +93,8 @@ def _row(args):
             d.update({f"n_{k}": np.nan for k in SPECIES})
             d.update({k: np.nan for k in OPT})
             d.update({f"nQ_{el}{z}": np.nan for el, zs in POP.items() for z in zs})
+            if CONDENSE:
+                d.update({k: np.nan for k in COND_FIELDS})
         out.append(d)
     return out
 
@@ -79,7 +122,11 @@ def main(argv=None):
     ap.add_argument("--config", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--workers", type=int, default=1)
+    ap.add_argument("--condense", action="store_true", help="PREREG_psTi A9 equilibrium-condensation tables (v2e)")
+    ap.add_argument("--threads", action="store_true", help="thread pool instead of processes (debug only)")
     a = ap.parse_args(argv)
+    global CONDENSE
+    CONDENSE = a.condense
     cfg = yaml.safe_load(a.config.read_text(encoding="utf-8"))
     n = cfg["numerics"]
     lr = np.linspace(n["log10_rho"]["min"], n["log10_rho"]["max"], n["log10_rho"]["n"])
@@ -88,8 +135,10 @@ def main(argv=None):
     jobs = [(r, y, lt) for y in Y for r in lr]
     t0 = time.time()
     if a.workers > 1:
-        with ProcessPoolExecutor(max_workers=a.workers) as ex:
-            rows = list(ex.map(_row, jobs, chunksize=4))
+        import multiprocessing as mp
+        with ProcessPoolExecutor(max_workers=a.workers, mp_context=mp.get_context("spawn"),
+                                 initializer=_init, initargs=(CONDENSE,)) as ex:
+            rows = list(ex.map(_row, jobs, chunksize=1))
     else:
         rows = [_row(j) for j in jobs]
     names = list(rows[0][0].keys())
@@ -117,10 +166,13 @@ def main(argv=None):
     write_bin(a.out / "species.bin", axes, {f"n_{k}": f[f"n_{k}"] for k in SPECIES})
     write_bin(a.out / "opt.bin", axes, {k: f[k] for k in OPT})
     write_bin(a.out / "pop.bin", axes, {k: f[k] for k in f if k.startswith("nQ_")})
+    if CONDENSE:
+        write_bin(a.out / "cond.bin", axes, {k: f[k] for k in COND_FIELDS})
     repo = Path(__file__).resolve().parents[3]
     commit = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     man = {"config": cfg, "registry_sha256": params.registry_hash(), "code_commit": commit, "seconds": round(time.time() - t0, 1),
-           "failures": nfail, "monotone_repairs": nrep, "e_min": float(np.nanmin(f["e"])), "files": {fn: _sha(a.out / fn) for fn in ("eos.bin", "species.bin", "opt.bin", "pop.bin")}}
+           "failures": nfail, "monotone_repairs": nrep, "e_min": float(np.nanmin(f["e"])), "condense": CONDENSE,
+           "files": {fn: _sha(a.out / fn) for fn in ("eos.bin", "species.bin", "opt.bin", "pop.bin", "cond.bin") if (a.out / fn).exists()}}
     (a.out / "manifest.json").write_text(json.dumps(man, indent=1, default=str))
     print(json.dumps({k: man[k] for k in ("seconds", "failures", "e_min")}))
 

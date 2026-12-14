@@ -75,7 +75,11 @@ class TablesTi:
         _, spc = read_bin(self.dir / "species.bin")
         self.axes = (np.asarray(ax["log10_rho"]), np.asarray(ax["log10_T"]), np.asarray(ax["Y_met"]))
         self.lf = {}
-        for k, v in {**eos, **pop, **spc}.items():
+        cnd = {}
+        if (self.dir / "cond.bin").exists():          # PREREG_psTi A9: equilibrium-condensation tables (v2e)
+            _, cnd = read_bin(self.dir / "cond.bin")
+        self.has_np = "Efv_np" in cnd
+        for k, v in {**eos, **pop, **spc, **{k: cnd[k] for k in ("Efv_np", "fv_np") if k in cnd}}.items():
             self.lf[k] = np.log10(np.maximum(v, LOG_FLOOR))
         self.p_all_positive = bool(np.all(eos["p"] > 0))
 
@@ -214,8 +218,14 @@ def continuum_ions(tables: TablesTi, wts, ne):
     return out
 
 
-def kappa_cont(lam, T, ne, ions):
-    """Continuum absorption coefficient [1/m] at wavelength lam (LTE, incl. stimulated emission)."""
+def kappa_np(lam, efv):
+    """A9 §4: Rayleigh absorption of nanoparticles, kappa = (6 pi / lam) sum_j f_v,j E_j (size independent) [1/m]."""
+    return 6.0 * np.pi / lam * efv
+
+
+def kappa_cont(lam, T, ne, ions, efv=None):
+    """Continuum absorption coefficient [1/m] at wavelength lam (LTE, incl. stimulated emission); with efv (A9) the
+    nanoparticle Rayleigh absorption is added (source function B_lambda(T), particles at the gas temperature)."""
     nu = C / lam
     x = np.minimum(H * nu / (K_B * T), 700.0)  # num (overflow guard)
     K = kramers_K(nu, T)
@@ -223,7 +233,10 @@ def kappa_cont(lam, T, ne, ions):
     for Z, chi, n in ions:
         xe = np.minimum(x, chi * E_CH / (K_B * T)) if np.isfinite(chi) else x
         s = s + Z ** 2 * n * np.exp(np.minimum(xe, 700.0))  # num (overflow guard)
-    return K * ne * s * (-np.expm1(-x))
+    out = K * ne * s * (-np.expm1(-x))
+    if efv is not None:
+        out = out + kappa_np(lam, efv)
+    return out
 
 
 # ------------------------------------------------------------------------------------------------------------- transfer
@@ -277,6 +290,7 @@ class SnapshotState:
     jl: np.ndarray      # thin line emissivity integrated over the profile [W/m^3/sr]
     kint: np.ndarray    # ∫κ_l dλ [1] (m^-1 · m)
     sig: np.ndarray     # Doppler σ_λ [m]
+    efv: np.ndarray = None   # A9: sum_j f_v,j E_j of the condensed phases (None without cond.bin)
 
 
 def snapshot_state(rho, T, Y, tables: TablesTi, bl: BandLines) -> SnapshotState:
@@ -300,7 +314,8 @@ def snapshot_state(rho, T, Y, tables: TablesTi, bl: BandLines) -> SnapshotState:
         kint[i] = np.where(alive, lam ** 4 / (8 * np.pi * C) * bl.A[i] * bl.gu[i] / bl.gl[i] * n_l
                            * (-np.expm1(-H * C / (lam * kT))), 0.0)  # math
         sig[i] = lam * np.sqrt(kT / (bl.mass[i] * C ** 2))
-    return SnapshotState(T, ne, ions, jl, kint, sig)
+    efv = tables.field("Efv_np", wts) if getattr(tables, "has_np", False) else None
+    return SnapshotState(T, ne, ions, jl, kint, sig, efv)
 
 
 def band_image(r_edges, rho, T, Y, tables: TablesTi, filt, x, modes=("thin", "sa"), bl: BandLines | None = None):
@@ -323,7 +338,7 @@ def band_image(r_edges, rho, T, Y, tables: TablesTi, filt, x, modes=("thin", "sa
     # band continuum on BAND_NODES wavelengths
     lam_n = np.linspace(lmin, lmax, BAND_NODES)
     wn = _trap_w(lam_n)
-    kc_n = np.stack([kappa_cont(l, T, st.ne, st.ions) for l in lam_n], -1)   # [nz, nr, nb]
+    kc_n = np.stack([kappa_cont(l, T, st.ne, st.ions, st.efv) for l in lam_n], -1)   # [nz, nr, nb]
     B_n = np.stack([planck_lambda(l, T) for l in lam_n], -1)
     jc_band = (kc_n * B_n) @ wn                                      # [nz, nr], W/m^3/sr
     # thin images (all rows at once)
@@ -333,6 +348,9 @@ def band_image(r_edges, rho, T, Y, tables: TablesTi, filt, x, modes=("thin", "sa
     out = {}
     if "thin" in modes:
         out["thin"] = {"continuum": thin_c[:, x_inv], "lines": thin_l[:, x_inv], "total": (thin_c + thin_l)[:, x_inv]}
+        if st.efv is not None:   # A9 §4: thin NP part of the continuum, reported separately
+            jnp_band = (np.stack([kappa_np(l, st.efv) for l in lam_n], -1) * B_n) @ wn
+            out["thin"]["np"] = (jnp_band @ (2 * ds).T)[:, x_inv]
     if "sa" not in modes:
         return out
     sa_c = thin_c.copy()
@@ -374,7 +392,8 @@ def band_image(r_edges, rho, T, Y, tables: TablesTi, filt, x, modes=("thin", "sa
         sg = st.sig[:, iz, :jlast]
         ki = st.kint[:, iz, :jlast]
         kpk = ki / (np.sqrt(2 * np.pi) * sg)                         # peak line opacity per cell
-        kc_l = kappa_cont(bl.wl[:, None], Ti[None], ne_r[None], ions_r)  # continuum at each line [nl, jlast]
+        kc_l = kappa_cont(bl.wl[:, None], Ti[None], ne_r[None], ions_r,
+                          None if st.efv is None else st.efv[iz, :jlast][None])  # continuum at each line [nl, jlast]
         tau0 = kpk.max(1) * chord
         # astra 1213-psTi-B item 1: a line is used if it emits OR absorbs; no line is dropped for weak emission; a line is
         # "thin" (thin value kept, O(τ)) only if its own centre depth, the continuum depth AND the depth of every

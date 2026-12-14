@@ -88,12 +88,14 @@ def make_ini(nr, rmax, nz, zmax, tstop, dbl_dt, params: dict, cfl=0.3, analysis_
     return "\n".join(L) + "\n"
 
 
-def build_state(P_mW, w0_um, f_u, member, tables, er_um, ez_um):
+def build_state(P_mW, w0_um, f_u, member, tables, er_um, ez_um, all_mass=False):
     src = REPO / "results/source_A" / member
     rings = ho.load_rings(src / f"rings_P{P_mW:g}_w{w0_um:g}.json")
     runs = json.loads((src / "fluence_runs.json").read_text())
     rings_l = rings["rings"] if isinstance(rings, dict) else rings
     prof = ho.ring_profiles(runs, rings_l, f_u)
+    if all_mass:   # PREREG_psTi A9 §5 (limit E): vapour AND condensed parts of source A enter the gas at T_f
+        prof = [None if p is None else {**p, "x": np.ones_like(p["x"])} for p in prof]
     fields, np_list, tot, grid_tot = ho.deposit(rings_l, prof, er_um * 1e-6, ez_um * 1e-6, T_H)
     if tot["lost_Mv"] > 1e-6 * tot["Mv"]:  # num
         raise ValueError(f"vapour outside the S1 grid: {tot['lost_Mv'] / tot['Mv']:.2e} of Mv")
@@ -144,10 +146,11 @@ def main(argv=None):
     ap.add_argument("--dz-um", type=float, default=0.05)
     ap.add_argument("--tstop-ns", type=float, default=5.0)
     ap.add_argument("--dbl-ns", type=float, default=0.25)
+    ap.add_argument("--all-mass", action="store_true", help="A9 limit E: put all removed mass (vapour + condensed) in the gas; use with v2e tables")
     a = ap.parse_args(argv)
     nr, nz = int(round(a.r_um / a.dr_um)), int(round(a.z_um / a.dz_um))
     er, ez = np.linspace(0, a.r_um, nr + 1), np.linspace(0, a.z_um, nz + 1)
-    V, budget, np_list = build_state(a.P, a.w0, a.fu, a.member, a.tables, er, ez)
+    V, budget, np_list = build_state(a.P, a.w0, a.fu, a.member, a.tables, er, ez, all_mass=a.all_mass)
     o = a.out
     (o / "remap_in").mkdir(parents=True, exist_ok=True)
     (o / "lip_tables").mkdir(exist_ok=True)
@@ -165,6 +168,7 @@ def main(argv=None):
     (o / "pluto.ini").write_text(make_ini(nr, a.r_um, nz, a.z_um, a.tstop_ns, a.dbl_ns, params))
     np.savez_compressed(o / "np_list.npz", **{f"ring{k}_{q}": np.asarray(v) for k, d in enumerate(np_list) for q, v in d.items()})
     meta = {"P_mW": a.P, "w0_um": a.w0, "f_u": a.fu, "member": a.member, "nec": a.nec, "t_h_ns": T_H * 1e9,
+            "all_mass": a.all_mass,
             "grid": {"nr": nr, "r_um": a.r_um, "nz": nz, "z_um": a.z_um}, "budget": budget,
             "tables": {fn: _sha(o / "lip_tables" / fn) for fn in ("eos.bin", "opt.bin")}}
     (o / "handoff_meta.json").write_text(json.dumps(meta, indent=1))

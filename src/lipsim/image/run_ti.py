@@ -154,7 +154,8 @@ def _snapshot_images(args):
     x = (np.arange(w) - (w - 1) / 2) * px
     out = {}
     for fname, (c, hwid) in filters.items():
-        res = {m: {k: np.zeros((len(z_edges) - 1, w)) for k in ("total", "lines", "continuum")} for m in ("thin", "sa")}
+        comps = ("total", "lines", "continuum") + (("np",) if getattr(_W["tab"], "has_np", False) else ())  # A9
+        res = {m: {k: np.zeros((len(z_edges) - 1, w)) for k in comps if not (m == "sa" and k == "np")} for m in ("thin", "sa")}
         if len(zrows):
             img = fw.band_image(r_edges[:nr + 1], rho[zrows, :nr], T[zrows, :nr], Y[zrows, :nr], _W["tab"], (c, hwid), x)
             for m in img:
@@ -350,7 +351,8 @@ def main(argv=None):
         save = {"t_ns": tarr, "um_per_px": um}
         gmode = []
         for mode in ("thin", "sa"):
-            for comp in ("total", "lines", "continuum"):
+            first = next(iter(imgs.values()))[fname][mode]
+            for comp in [c_ for c_ in ("total", "lines", "continuum", "np") if c_ in first]:   # np: A9 thin NP part
                 key = mode if comp == "total" else f"{mode}_{comp}"
                 frs = []
                 for t in times:

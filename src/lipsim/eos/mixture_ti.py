@@ -117,6 +117,7 @@ class StateTi:
     e: float
     dchi_eV: float
     Q: dict = None   # element -> stage partition functions (truncated, ground-referenced), for line emission
+    cond: dict = None  # A9: condensed compound -> formula units per m^3 (equilibrium-condensation limit only)
 
 
 def _lse(v):
@@ -124,7 +125,7 @@ def _lse(v):
     return m + np.log(np.sum(np.exp(v - m)))
 
 
-def _solve_elements(N: dict, f0: dict, lk: dict):
+def _solve_elements(N: dict, f0: dict, lk: dict, cond: dict | None = None):
     """Element balance A_e + sum_M nu_eM n_M = N_e, with A_e = n0_e / f0_e and n_M = K_M prod n0_e^nu.
     Element-potential (dual) method: lam_e = ln n0_e maximises the concave D(lam) = sum N_e lam_e - sum_s n_s(lam),
     whose gradient is the element residual. Newton with backtracking on D converges from any start."""
@@ -198,22 +199,133 @@ def _solve_elements(N: dict, f0: dict, lk: dict):
         d, n = dn, nn
     else:
         raise RuntimeError("element balance did not converge")
+    Nc = {}
+    if cond:
+        lam, n, Nc = _condense(lam, n, c, a, Nv, els, idx, cond)
     A = {e: n[idx[e]] for e in els}
     nm = {m: float(n[ne_ + j]) for j, (m, _) in enumerate(mols)}
+    if cond is not None:
+        return A, nm, Nc
     return A, nm
 
 
-def equilibrium(rho: float, T: float, Y: float, max_outer: int = 30) -> StateTi:
+def _condense(lam, n, c, a, Nv, els, idx, cond):
+    """PREREG_psTi A9 §2: maximise the concave dual D(lam) = N.lam - sum n_s(lam) subject to nu_j . lam <= lnS_j for the
+    pure condensed compounds j whose elements are all present. The multipliers are the condensed amounts N_j >= 0
+    (formula units per m^3). Interior-point (log-barrier) Newton from a strictly feasible start, mu -> 0, then N_j =
+    scale mu / s_j; finally a KKT Newton polish on the active set {N_j > 0} (kept only if it stays consistent)."""
+    comps = [k for k, (nu, _, _) in cond.items() if all(e in idx for e in nu)]
+    if not comps:
+        return lam, n, {}
+    Ar = np.zeros((len(comps), len(els)))
+    b = np.zeros(len(comps))
+    for k, comp in enumerate(comps):
+        nu, lnS, _ = cond[comp]
+        for e, v in nu.items():
+            Ar[k, idx[e]] = v
+        b[k] = lnS
+    if np.all(Ar @ lam - b <= 0.0):
+        return lam, n, {}
+    scale = Nv.sum()
+    stot = Ar.sum(1)
+    delta = max(0.0, float(np.max((Ar @ lam - b) / stot))) + 1.0
+    lam = lam - delta                      # strictly feasible start (all rows of Ar are non-negative)
+
+    def F(l, mu):
+        sl = b - Ar @ l
+        if np.any(sl <= 0.0):
+            return -np.inf, None, None
+        ln = c + a @ l
+        if ln.max() > 700.0:
+            return -np.inf, None, None
+        nn = np.exp(ln)
+        return (Nv @ l - nn.sum()) / scale + mu * np.log(sl).sum(), nn, sl
+
+    mu = 1.0
+    f, n, sl = F(lam, mu)
+    while mu > 1e-7:   # num: s_j ~ mu, i.e. saturation products reached to ~1e-6 relative; KKT polish below
+        for it in range(300):
+            g = (Nv - a.T @ n) / scale - mu * Ar.T @ (1.0 / sl)
+            H = (a.T * n) @ a / scale + mu * (Ar.T / sl ** 2) @ Ar + np.diag(1e-14 * Nv / scale)
+            res = (Nv - a.T @ n - Ar.T @ (scale * mu / sl)) / Nv
+            if np.max(np.abs(res)) < 1e-11:
+                break
+            Dg = 1.0 / np.sqrt(np.diag(H))           # num: diagonal (Jacobi) scaling of the Newton system
+            d = Dg * np.linalg.solve(Dg[:, None] * H * Dg[None, :], Dg * g)
+            dec = float(g @ d)
+            if not np.isfinite(dec) or dec <= 0.0:
+                break
+            t = 1.0
+            while t > 1e-12:
+                fn, nn, sn = F(lam + t * d, mu)
+                if fn >= f + 1e-4 * t * dec or (np.isfinite(fn) and t < 1e-6 and fn >= f):
+                    break
+                t *= 0.5
+            if t <= 1e-12:
+                break
+            lam, f, n, sl = lam + t * d, fn, nn, sn
+        mu *= 0.1
+        f, n, sl = F(lam, mu)
+    Ncv = scale * mu * 10.0 / sl           # multipliers at the last converged mu
+    act = [k for k in range(len(comps)) if Ncv[k] > 1e-6 * scale]   # num: barrier multipliers of inactive phases are ~mu
+    # KKT polish on the active set (exact complementarity); rejected if it breaks feasibility or sign
+    polished = False
+    if act:
+        l2 = lam.copy()
+        ok = False
+        for it in range(60):
+            ln = c + a @ l2
+            if ln.max() > 700.0:
+                break
+            nn = np.exp(ln)
+            g = Nv - a.T @ nn
+            H = (a.T * nn) @ a + np.diag(1e-14 * Nv)
+            Ac = Ar[act]
+            K = np.block([[H, Ac.T], [Ac, np.zeros((len(act), len(act)))]])
+            rhs = np.concatenate([g, b[act] - Ac @ l2])
+            sol = np.linalg.lstsq(K, rhs, rcond=None)[0]
+            d = sol[:len(els)]
+            l2 = l2 + d
+            Nk = sol[len(els):]
+            if np.max(np.abs(d)) < 1e-12:
+                ok = True
+                break
+        polished = ok and np.all(Nk >= 0.0) and np.all(Ar @ l2 - b <= 1e-9)
+        if polished:
+            lam = l2
+            n = np.exp(c + a @ lam)
+            Ncv = np.zeros(len(comps))
+            Ncv[act] = Nk
+    if not act or not polished:
+        Ncv = np.where(Ncv > 1e-6 * scale, Ncv, 0.0)
+    resid = np.abs(Nv - a.T @ n - Ar.T @ Ncv) / Nv
+    if np.max(resid) > 1e-3:
+        raise RuntimeError(f"condensed equilibrium: element residual {np.max(resid):.1e}")
+    return lam, n, {comps[k]: float(Ncv[k]) for k in range(len(comps)) if Ncv[k] > 0.0}
+
+
+def equilibrium(rho: float, T: float, Y: float, max_outer: int = 30, condense: bool = False) -> StateTi:
+    """condense=True: PREREG_psTi A9 equilibrium-condensation limit (pure condensed phases, lipsim.eos.condensed_ti)."""
     N = element_densities(rho, Y)
     els = [e for e in METALS + AIR if N[e] > 0]
     sps = {e: species(e) for e in els}
     lk, du = lnK_n(T)
+    cond = None
+    if condense:
+        from lipsim.eos import condensed_ti
+        cond = condensed_ti.saturation(T, set(els))
+    NC = {}
     n_tot = sum(N.values())
     dchi = 0.0
     for _ in range(max_outer):
         def solve(ne):
             F = {e: _ladder(sps[e], T, ne, dchi)[0] for e in els}
-            A, nm = _solve_elements(N, {e: F[e][0] for e in els}, lk)
+            if cond is not None:
+                A, nm, nc = _solve_elements(N, {e: F[e][0] for e in els}, lk, cond)
+                NC.clear()
+                NC.update(nc)
+            else:
+                A, nm = _solve_elements(N, {e: F[e][0] for e in els}, lk)
             charge = sum(A[e] * np.dot(np.arange(sps[e].stages), F[e]) for e in els)
             return charge, A, nm, F
 
@@ -232,7 +344,8 @@ def equilibrium(rho: float, T: float, Y: float, max_outer: int = 30) -> StateTi:
             break
         dchi = new
     x = K_B * T / EV
-    ref = {"N": params.get("mol_N2")["D0_eV"] / 2, "O": params.get("mol_O2")["D0_eV"] / 2, "Ar": 0.0, **METAL_REF_eV}
+    ref = {"N": params.get("mol_N2")["D0_eV"] / 2, "O": params.get("mol_O2")["D0_eV"] / 2, "Ar": 0.0,
+           **(params.get("psTi_metal_ref_cond_eV") if condense else METAL_REF_eV)}   # A9: larger offsets for v2e
     n = {}
     u_eV = 0.0
     nh = 0.0
@@ -256,8 +369,12 @@ def equilibrium(rho: float, T: float, Y: float, max_outer: int = 30) -> StateTi:
         n[m] = nm[m]
         u_eV += nm[m] * (sum(c * (1.5 * x + exc0[e] + ref[e]) for e, c in nu.items()) + du[m] / EV)
         nh += nm[m]
+    if cond is not None:
+        for comp, Nj in NC.items():   # A9: condensed energy relative to separated atoms; no pressure contribution
+            nu = cond[comp][0]
+            u_eV += Nj * (sum(cv * (1.5 * x + exc0.get(e, 0.0) + ref[e]) for e, cv in nu.items()) + cond[comp][2] / EV)
     u_eV += 1.5 * ne * x
     p = (nh + ne) * K_B * T
     u = u_eV * EV
     Q = {e: _ladder(sps[e], T, ne, dchi)[1] for e in els}
-    return StateTi(T, rho, Y, ne, n, p, u, u / rho, dchi, Q)
+    return StateTi(T, rho, Y, ne, n, p, u, u / rho, dchi, Q, dict(NC) if cond is not None else None)
