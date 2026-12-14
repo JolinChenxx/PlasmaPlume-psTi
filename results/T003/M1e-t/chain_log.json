@@ -11,25 +11,85 @@
  "S1_last": {
   "t_ns": 5.0,
   "snap": 18,
-  "M_met": 4.2615615546796957e-13,
-  "Pz": 1.4623905941108934e-09,
+  "M_met": 4.2615615546796967e-13,
+  "Pz": 1.4623909224897788e-09,
   "M": 1.878523833138123e-12,
-  "E_excess_J": 1.593785341577724e-05,
-  "E_total_J": 1.62424714210685e-05
+  "E_excess_J": 1.5937853415714413e-05,
+  "E_total_J": 1.6242471421005668e-05
  },
  "S1_handoff_vs_loaded_E_total": -4.0472452389472835e-08,
  "S2_remap": {
   "from": "D:\\sim_runs\\psTi\\T003\\M1e-t\\S1",
   "snap": 18,
-  "farfield": "mass: before 1.632066e+07 after 1.632066e+07 rel +0.00e+00\nenergy: before 5.945441e+12 after 5.945441e+12 rel +2.22e-16\nexcess energy over ambient (source): 2.536588e+12; target: 2.536588e+12\nt0 = 5.0 ns, target grid 600 x 600, max dp/p 2.890e+02\nwrote D:\\sim_runs\\psTi\\T003\\M1e-t\\S2\n",
+  "farfield": "mass: before 1.632066e+07 after 1.632066e+07 rel +0.00e+00\nenergy: before 5.945441e+12 after 5.945441e+12 rel +0.00e+00\nexcess energy over ambient (source): 2.536588e+12; target: 2.536588e+12\nt0 = 5.0 ns, target grid 600 x 600, max dp/p 2.890e+02\nwrote D:\\sim_runs\\psTi\\T003\\M1e-t\\S2\n",
   "src_budget": {
    "t_ns": 5.0,
    "snap": 18,
-   "M_met": 4.2615615546796957e-13,
-   "Pz": 1.4623905941108934e-09,
+   "M_met": 4.2615615546796967e-13,
+   "Pz": 1.4623909224897788e-09,
    "M": 1.878523833138123e-12,
-   "E_excess_J": 1.593785341577724e-05,
-   "E_total_J": 1.62424714210685e-05
+   "E_excess_J": 1.5937853415714413e-05,
+   "E_total_J": 1.6242471421005668e-05
   }
+ },
+ "S2_first": {
+  "t_ns": 5.0,
+  "snap": 0,
+  "M_met": 4.261561554679696e-13,
+  "Pz": 1.4623909224897788e-09,
+  "M": 1.025457584916507e-10,
+  "E_excess_J": 1.593777256034793e-05,
+  "E_total_J": 3.735622605738933e-05
+ },
+ "S2_last": {
+  "t_ns": 50.0,
+  "snap": 18,
+  "M_met": 4.2615615546797023e-13,
+  "Pz": 1.4939733390970978e-09,
+  "M": 1.0254575849165071e-10,
+  "E_excess_J": 1.5935619382472254e-05,
+  "E_total_J": 3.735407287951365e-05
+ },
+ "S2_transition_check": {
+  "M_met": -1.1102230246251565e-16,
+  "Pz": 0.0,
+  "E_excess_J": -5.073165398994384e-06
+ },
+ "S3_remap": {
+  "from": "D:\\sim_runs\\psTi\\T003\\M1e-t\\S2",
+  "snap": 18,
+  "farfield": "mass: before 1.040250e+09 after 1.040250e+09 rel +2.22e-16\nenergy: before 2.207028e+14 after 2.207028e+14 rel +0.00e+00\nexcess energy over ambient (source): 2.536233e+12; target: 2.536233e+12\nt0 = 50.0 ns, target grid 450 x 450, max dp/p 8.360e+01\nwrote D:\\sim_runs\\psTi\\T003\\M1e-t\\S3\n",
+  "src_budget": {
+   "t_ns": 50.0,
+   "snap": 18,
+   "M_met": 4.2615615546797023e-13,
+   "Pz": 1.4939733390970978e-09,
+   "M": 1.0254575849165071e-10,
+   "E_excess_J": 1.5935619382472254e-05,
+   "E_total_J": 3.735407287951365e-05
+  }
+ },
+ "S3_first": {
+  "t_ns": 50.0,
+  "snap": 0,
+  "M_met": 4.2615615546797023e-13,
+  "Pz": 1.4939733390970978e-09,
+  "M": 6.536080705671162e-09,
+  "E_excess_J": 1.5935341203748638e-05,
+  "E_total_J": 0.0013867163650143981
+ },
+ "S3_last": {
+  "t_ns": 1000.0,
+  "snap": 380,
+  "M_met": 4.2615615546797043e-13,
+  "Pz": 4.140745556469649e-09,
+  "M": 6.536080705671164e-09,
+  "E_excess_J": 1.592274202777838e-05,
+  "E_total_J": 0.0013867037658384276
+ },
+ "S3_transition_check": {
+  "M_met": 0.0,
+  "Pz": 0.0,
+  "E_excess_J": -1.7456411134042504e-05
  }
 }
