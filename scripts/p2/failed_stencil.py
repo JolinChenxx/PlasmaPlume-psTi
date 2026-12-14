@@ -26,7 +26,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     ax, cnd = read_bin(a.tables / "cond.bin")
     lr, lt, Yg = ax["log10_rho"], ax["log10_T"], ax["Y_met"]
-    fm = np.nan_to_num(cnd["failmask"], nan=1.0) > 0.5
+    fm = (lambda m: (m > 0.5) & (m < 1.5))(np.nan_to_num(cnd["failmask"], nan=1.0))  # A9.3: 2 = cold limit, not a failure
     g = pluto.read_grid(a.run / "grid.out")
     idx = pluto.read_index(a.run / "dbl.out")
     er, ez = np.asarray(g.x1_edges), np.asarray(g.x2_edges)

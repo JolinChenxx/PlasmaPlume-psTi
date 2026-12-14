@@ -92,9 +92,9 @@ def _row(args):
             d["nec_trap"] = pt.nec(s, "trap")
             if CONDENSE:
                 d.update(np_fields(s))
-                d["failmask"] = 0.0
-                d["nec_thin"] += d["nec_np"]     # A9.1: NEC_LIMIT 0 = gas thin + NP thin (maximum-loss case)
-                # nec_trap (NEC_LIMIT 1) stays gas-only with trapped resonance lines: minimum-loss case (A9.1)
+                d["failmask"] = 2.0 if getattr(s, "flag", "") == "cold_oxidized" else 0.0   # A9.3: 2 = cold limit
+                # A9.3: nec_thin/nec_trap stay GAS-only; PLUTO adds 6 pi Efv_np(rho,T,Y) Iband(T) for NEC_LIMIT 0 at the
+                # query state (pluto/lip/lip_glue.c), so the NP loss is never interpolated across phase boundaries
             for el, zs in POP.items():
                 for z in zs:
                     q = s.Q[el][z] if (s.Q and el in s.Q) else 1.0
@@ -159,7 +159,8 @@ def main(argv=None):
     f = {k: arr[..., i] for i, k in enumerate(names)}
     nfail = int(np.nansum(f["fail"]))
     # isolated solver failures: fill along log10 T at fixed (rho, Y), in log space for positive fields (recorded)
-    for k in [k for k in f if k != "fail"]:
+    lin_fields = set(COND_FIELDS) - {"failmask"}   # A9.3: condensed fields vanish across phase boundaries -> linear fill
+    for k in [k for k in f if k not in ("fail", "failmask")]:
         v = f[k]
         for i in range(v.shape[0]):
             for j in range(v.shape[2]):
@@ -167,7 +168,7 @@ def main(argv=None):
                 bad = ~np.isfinite(col)
                 if bad.any() and (~bad).sum() >= 2:
                     good = ~bad
-                    if np.all(col[good] > 0):
+                    if np.all(col[good] > 0) and k not in lin_fields:
                         col[bad] = np.exp(np.interp(lt[bad], lt[good], np.log(col[good])))
                     else:
                         col[bad] = np.interp(lt[bad], lt[good], col[good])
@@ -179,15 +180,17 @@ def main(argv=None):
            "nonmonotone_p": int((np.diff(f["p"], axis=1) <= 0).sum())}
     if CONDENSE:
         fm = f["failmask"]
-        val["failed_nodes"] = int(np.nansum(fm))
+        val["failed_nodes"] = int(np.nansum((fm > 0.5) & (fm < 1.5)))
+        val["cold_limit_nodes"] = int(np.nansum(fm > 1.5))
         Tg = 10.0 ** lt
-        val["failed_nodes_T_ge_1500K"] = int(np.nansum(fm[:, Tg >= 1500.0, :]))
-        val["failed_nodes_T_ge_1500K_Y_gt_0"] = int(np.nansum(fm[:, Tg >= 1500.0, 1:]))
+        fb = (fm > 0.5) & (fm < 1.5)
+        val["failed_nodes_T_ge_1500K"] = int(np.nansum(fb[:, Tg >= 1500.0, :]))
+        val["failed_nodes_T_ge_1500K_Y_gt_0"] = int(np.nansum(fb[:, Tg >= 1500.0, 1:]))
     axes = {"log10_rho": lr, "log10_T": lt, "Y_met": Y}
     a.out.mkdir(parents=True, exist_ok=True)
     write_bin(a.out / "eos.bin", axes, {k: f[k] for k in ("e", "p", "ne", "dchi_eV")})
     write_bin(a.out / "species.bin", axes, {f"n_{k}": f[f"n_{k}"] for k in SPECIES})
-    write_bin(a.out / "opt.bin", axes, {k: f[k] for k in OPT})
+    write_bin(a.out / "opt.bin", axes, {**{k: f[k] for k in OPT}, **({"Efv_np": f["Efv_np"]} if CONDENSE else {})})
     write_bin(a.out / "pop.bin", axes, {k: f[k] for k in f if k.startswith("nQ_")})
     if CONDENSE:
         write_bin(a.out / "cond.bin", axes, {k: f[k] for k in COND_FIELDS})

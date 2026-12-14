@@ -153,6 +153,14 @@ def main(argv=None):
     ap.add_argument("--dbl-ns", type=float, default=0.25)
     ap.add_argument("--all-mass", action="store_true", help="A9 limit E: put all removed mass (vapour + condensed) in the gas; use with v2e tables")
     a = ap.parse_args(argv)
+    # A9.3 (astra 1214-psTi-I): validate the table bundle BEFORE writing anything
+    has_cond, has_g1 = (a.tables / "cond.bin").exists(), (a.tables / "g1min.txt").exists()
+    if a.all_mass and not (has_cond and has_g1):
+        raise SystemExit("--all-mass needs a condensing table bundle with cond.bin AND g1min.txt")
+    if not a.all_mass and (has_cond or has_g1):
+        raise SystemExit("gas-only (N) member with a condensing table bundle: use the v1 tables")
+    if a.out.exists() and any(a.out.iterdir()):
+        raise SystemExit(f"{a.out} is not empty")
     nr, nz = int(round(a.r_um / a.dr_um)), int(round(a.z_um / a.dz_um))
     er, ez = np.linspace(0, a.r_um, nr + 1), np.linspace(0, a.z_um, nz + 1)
     V, budget, np_list = build_state(a.P, a.w0, a.fu, a.member, a.tables, er, ez, all_mass=a.all_mass)
@@ -167,8 +175,7 @@ def main(argv=None):
         shutil.copy2(a.tables / fn, o / "lip_tables" / fn)
     if (a.tables / "g1min.txt").exists():   # A9.2: Gamma1 floor of condensing tables, read by lip_eos_init
         shutil.copy2(a.tables / "g1min.txt", o / "lip_tables" / "g1min.txt")
-    if a.all_mass and not (a.tables / "cond.bin").exists():
-        raise SystemExit("--all-mass needs condensing (v2e) tables with cond.bin (astra 1214-psTi-H)")
+
     zero_source(o / "lip_tables/target_source.bin", a.r_um * 1e-6)
     amb = P.get("psTi_ambient")
     params = {"E_PULSE": 0.0, "D_BEAM": 2 * a.w0 * 1e-6, "FWHM": P.get("psTi_tau_fwhm"), "T_PEAK": 0.0,

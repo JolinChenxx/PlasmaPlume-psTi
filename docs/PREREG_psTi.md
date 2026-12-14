@@ -377,3 +377,20 @@ eos.bin (e, p, n_e) is rebuilt with the condensed phase. Transport is recomputed
    - Condensing tables now carry g1min.txt with a numerical floor of 0.01. v1 tables have no file, so the default stays 1.
 4. **Consequence:** the members M1e–M4e, M1e-t and M2e-t computed with the v2e_t tables and the old executable are SUPERSEDED. Their frames (sent 13:00 as preliminary) are not used for conclusions; they are rerun with v2e_t2 and the rebuilt executable.
 5. **Exposure metric:** the failed-stencil metal-mass fraction is kept. Interpolation-weighted exposure, weighted by metal mass and by emissivity, is added in the next diagnostic pass.
+
+### A9.3 (2026-12-14 21:00 UTC+8): v2.1 condensation tables and coupling, after astra 1214-psTi-I and the late-time exposure (S3 failed-stencil metal mass 34% mean, 52% max). The A9.2 members are kept as v2.0, preliminary
+1. **Cold nodes:**
+   - When the KKT polish fails (also with the continuation hint), a constrained trust-region solve (scipy trust-constr on −D with the linear saturation constraints) proposes the active set, which the KKT polish then makes exact (same acceptance tests).
+   - If that also fails at T ≤ 1000 K and oxygen suffices to oxidise all metal to TiO2, Al2O3 and V2O3, the fully oxidised cold limit is used. In that limit, the gas is air with the oxygen used up removed; the metal atoms are taken in their ground state; the condensed energies are as A9 §2. These nodes are flagged failmask = 2 and counted separately; they are not failures.
+   - Coarse sample (225 nodes, 300–6000 K): failures drop from 45 to 12. The rest are all O-poor (Y = 0.6) at ≤ 700 K.
+2. **NP cooling at the query state:**
+   - opt.bin nec_thin/nec_trap are gas-only. opt.bin carries Efv_np.
+   - PLUTO adds 6π Efv_np(ρ, T, Y) I_band(T) to the NEC_LIMIT 0 loss, with Efv_np linearly interpolated (zero-aware) and I_band(T) = ∫ B_λ/λ over 300–1100 nm (tabulated at init).
+   - So the NP loss is never interpolated in log across a phase boundary. Imaging uses the same Efv_np interpolation.
+3. **Sound speed:** c² = p_ρ|T + (p_T/e_T)(p/ρ² − e_ρ|T) from the interpolated table (conservative closure, no thermodynamic-identity assumption). The Gamma1 floor stays g1min.txt (0.01 for condensing tables).
+4. **Setup:** setup_ti validates the table bundle before writing anything:
+   - an E member needs cond.bin and g1min.txt;
+   - an N member must not use a condensing bundle;
+   - the output directory must be empty.
+5. **Failed nodes:** condensed fields at failed nodes are filled linearly in T; validate_tables checks the failmask and the axes. failmask = 2 (cold limit) is not counted as failed in failed_stencil.
+6. **Members v2.1:** M1e, M2e, M3e, M4e, M1e-t, M2e-t rerun with tables v2e3 and the rebuilt executable. A phase-crossing shock/rarefaction smoke test, comparing the solver's c with the closure c along the path, comes first.

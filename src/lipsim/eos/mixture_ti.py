@@ -118,6 +118,7 @@ class StateTi:
     dchi_eV: float
     Q: dict = None   # element -> stage partition functions (truncated, ground-referenced), for line emission
     cond: dict = None  # A9: condensed compound -> formula units per m^3 (equilibrium-condensation limit only)
+    flag: str = ""     # A9.3: "cold_oxidized" when the fully-oxidised cold limit was used
 
 
 def _lse(v):
@@ -273,8 +274,42 @@ def _condense(lam, n, c, a, Nv, els, idx, cond):
     except RuntimeError:
         hint = [comps.index(h) for h in _HINT.get("act", ()) if h in comps]
         if hint and sorted(hint) != sorted(act):   # continuation hint: assemblage of the last converged neighbour
-            return _kkt_polish(lam, c, a, Nv, els, Ar, b, comps, hint, scale)
+            try:
+                return _kkt_polish(lam, c, a, Nv, els, Ar, b, comps, hint, scale)
+            except RuntimeError:
+                pass
+        # A9.3: cold nodes (metals fully condensed: D is ~linear in their potentials, Newton is ill-posed) ->
+        # constrained trust-region on -D/scale with the linear saturation constraints; its multipliers give the
+        # active set, which the KKT polish then makes exact (same acceptance tests)
+        act2 = _trust_constr_active(lam, c, a, Nv, Ar, b, scale)
+        if act2 is not None:
+            return _kkt_polish(lam if act2[1] is None else act2[1], c, a, Nv, els, Ar, b, comps, act2[0], scale)
         raise
+
+
+def _trust_constr_active(lam, c, a, Nv, Ar, b, scale):
+    from scipy.optimize import LinearConstraint, minimize
+
+    def f(l):
+        ln = np.minimum(c + a @ l, 700.0)
+        n = np.exp(ln)
+        return -(Nv @ l - n.sum()) / scale, -(Nv - a.T @ n) / scale
+
+    def hess(l):
+        n = np.exp(np.minimum(c + a @ l, 700.0))
+        return (a.T * n) @ a / scale + np.eye(len(l)) * 1e-12
+
+    x0 = lam - (max(0.0, float(np.max((Ar @ lam - b) / Ar.sum(1)))) + 1.0)
+    try:
+        r = minimize(lambda l: f(l)[0], x0, jac=lambda l: f(l)[1], hess=hess, method="trust-constr",
+                     constraints=[LinearConstraint(Ar, -np.inf, b)],
+                     options={"maxiter": 3000, "gtol": 1e-12, "xtol": 1e-14, "verbose": 0})
+    except Exception:   # noqa: BLE001
+        return None
+    mult = np.abs(np.asarray(r.v[0])) * scale if r.v else np.zeros(len(b))
+    slack = b - Ar @ r.x
+    act = [k for k in range(len(b)) if mult[k] > 1e-6 * scale or slack[k] < 1e-6]
+    return (act, r.x)
 
 
 _HINT = {}
@@ -361,9 +396,46 @@ def _kkt_polish(lam, c, a, Nv, els, Ar, b, comps, act, scale):
     raise RuntimeError("condensed equilibrium: active set did not settle")
 
 
-def equilibrium(rho: float, T: float, Y: float, max_outer: int = 30, condense: bool = False) -> StateTi:
-    """condense=True: PREREG_psTi A9 equilibrium-condensation limit (pure condensed phases, lipsim.eos.condensed_ti)."""
+def equilibrium(rho: float, T: float, Y: float, max_outer: int = 30, condense: bool = False, _N: dict | None = None) -> StateTi:
+    """condense=True: PREREG_psTi A9 equilibrium-condensation limit (pure condensed phases, lipsim.eos.condensed_ti).
+    A9.3: if the condensed solve fails at T <= COLD_T_MAX and oxygen suffices to oxidise all metal to TiO2, Al2O3 and
+    V2O3, the fully-oxidised cold limit is used (flag "cold_oxidized")."""
+    if condense and _N is None:
+        try:
+            return _equilibrium(rho, T, Y, max_outer, True, None)
+        except RuntimeError:
+            if T > COLD_T_MAX or Y <= 0.0:
+                raise
+            return _cold_oxidized(rho, T, Y)
+    return _equilibrium(rho, T, Y, max_outer, condense, _N)
+
+
+COLD_T_MAX = 1000.0   # K, A9.3
+
+
+def _cold_oxidized(rho, T, Y):
+    from lipsim.eos import condensed_ti as ct
     N = element_densities(rho, Y)
+    need_O = 2.0 * N["Ti"] + 1.5 * N["Al"] + 1.5 * N["V"]
+    if N["O"] < need_O * (1.0 + 1e-9):
+        raise RuntimeError("cold limit: oxygen insufficient for full oxidation")
+    Ng = {e: (0.0 if e in METALS else v) for e, v in N.items()}
+    Ng["O"] = N["O"] - need_O
+    sg = _equilibrium(rho, T, 0.0, 30, False, Ng)
+    sat = ct.saturation(T, {"Ti", "Al", "V", "O"})
+    cond = {"TiO2": N["Ti"], "Al2O3": 0.5 * N["Al"], "V2O3": 0.5 * N["V"]}
+    x = K_B * T / EV
+    ref = {"O": params.get("mol_O2")["D0_eV"] / 2, **params.get("psTi_metal_ref_cond_eV")}
+    u_eV = 0.0
+    for comp, Nj in cond.items():   # ground-state atoms (excitation negligible at T <= 1000 K) + condensed offset
+        nu = sat[comp][0]
+        u_eV += Nj * (sum(cv * (1.5 * x + ref[e]) for e, cv in nu.items()) + sat[comp][2] / EV)
+    u = sg.u + u_eV * EV
+    return StateTi(T, rho, Y, sg.ne, sg.n, sg.p, u, u / rho, sg.dchi_eV, sg.Q, cond, "cold_oxidized")
+
+
+def _equilibrium(rho: float, T: float, Y: float, max_outer: int = 30, condense: bool = False, _N: dict | None = None) -> StateTi:
+    N = element_densities(rho, Y) if _N is None else dict(_N)
     els = [e for e in METALS + AIR if N[e] > 0]
     sps = {e: species(e) for e in els}
     lk, du = lnK_n(T)

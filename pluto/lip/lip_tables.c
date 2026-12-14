@@ -165,7 +165,11 @@ double lip_eos_cs2(const LipEOS *eos, double rho, double T, double Y)
   double dp_drho = (lip_eos_p(eos, rho * (1 + h), T, Y) - lip_eos_p(eos, rho * (1 - h), T, Y)) / (2 * h * rho);
   double dp_dT = (lip_eos_p(eos, rho, T * (1 + h), Y) - lip_eos_p(eos, rho, T * (1 - h), Y)) / (2 * h * T);
   double de_dT = (lip_eos_e(eos, rho, T * (1 + h), Y) - lip_eos_e(eos, rho, T * (1 - h), Y)) / (2 * h * T);
-  double c2 = (de_dT > 0.0) ? dp_drho + T * dp_dT * dp_dT / (rho * rho * de_dT) : dp_drho;
+  /* A9.3 (astra 1214-psTi-I): conservative closure of the interpolated p(rho,T) and e(rho,T), no thermodynamic-identity
+     assumption: c^2 = p_rho|T + (p_T / e_T) (p / rho^2 - e_rho|T). For a consistent table it equals the previous form. */
+  double de_drho = (lip_eos_e(eos, rho * (1 + h), T, Y) - lip_eos_e(eos, rho * (1 - h), T, Y)) / (2 * h * rho);
+  double pp = lip_eos_p(eos, rho, T, Y);
+  double c2 = (de_dT > 0.0) ? dp_drho + (dp_dT / de_dT) * (pp / (rho * rho) - de_drho) : dp_drho;
   /* Thermodynamic bound (T016d): for an ideal-gas mixture in chemical/ionisation equilibrium the adiabatic index
      Gamma1 = rho c^2 / p lies in [1, 5/3]. Outside the table (T above its maximum, where e(T) is flat and de/dT -> 0)
      the finite-difference c^2 diverges and froze the time step (dt 4e-14 s). Clip Gamma1 to [1, 5/3]. */

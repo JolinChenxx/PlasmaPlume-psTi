@@ -18,7 +18,32 @@
 LipEOS      lip_eos;
 LipTable    lip_opt;
 LipSrcTable lip_src;
-static int  lip_ready = 0, i_alpha = -1, i_nec = -1, i_kappa = -1, i_D = -1, i_dh = -1;
+static int  lip_ready = 0, i_alpha = -1, i_nec = -1, i_kappa = -1, i_D = -1, i_dh = -1, i_efv = -1;
+/* A9.3: NP thin emission computed at the query state, NEC_np = 6 pi Efv(rho,T,Y) * Iband(T), Iband = int_300^1100nm B/lambda */
+#define LIP_NIB 600
+static double ib_lT[LIP_NIB], ib_val[LIP_NIB];
+static void ib_init(void)
+{
+  const double h = 6.62607015e-34, c = 2.99792458e8, kB = 1.380649e-23;
+  for (int m = 0; m < LIP_NIB; m++) {
+    double lT = 2.0 + 4.0 * m / (LIP_NIB - 1), T = pow(10.0, lT), s = 0.0;
+    const int nl = 400;
+    for (int q = 0; q <= nl; q++) {
+      double lam = 300e-9 + 800e-9 * q / nl, x = h * c / (lam * kB * T);
+      double B = (x > 700.0) ? 0.0 : 2.0 * h * c * c / pow(lam, 5) / expm1(x);
+      s += ((q == 0 || q == nl) ? 0.5 : 1.0) * B / lam;
+    }
+    ib_lT[m] = lT; ib_val[m] = s * 800e-9 / nl;
+  }
+}
+static double ib_get(double T)
+{
+  double lT = log10(T), f = (lT - 2.0) / 4.0 * (LIP_NIB - 1);
+  if (f <= 0.0) return ib_val[0];
+  if (f >= LIP_NIB - 1) return ib_val[LIP_NIB - 1];
+  int m = (int)f; double w = f - m;
+  return (1.0 - w) * ib_val[m] + w * ib_val[m + 1];
+}
 static int  s_mdot, s_Tv, s_rhov, s_uv, s_A, s_Ts;
 static double **q_las = NULL, **q_rad = NULL, **T_cell = NULL;
 static double *trans = NULL, *pw_cell = NULL;
@@ -48,6 +73,9 @@ void lip_init(void)
     if (fk) { if (fscanf(fk, "%lf", &preion_K_in) != 1 || preion_K_in < 1.0) { printLog("! lip: lip_tables/preion.txt unreadable or K < 1\n"); QUIT_PLUTO(1); }
               fclose(fk); printLog("> lip: v1y pre-ionisation bracket K = %g\n", preion_K_in); } }
   i_nec = lip_table_field(&lip_opt, (g_inputParam[NEC_LIMIT] > 0.5 && g_inputParam[NEC_LIMIT] < 1.5) ? "nec_trap" : "nec_thin");  /* 2/3: v2u bracket on thin */
+  /* A9.3: tables with Efv_np in opt.bin store GAS-only nec_*; the NP part is added for NEC_LIMIT 0 (maximum-loss case) */
+  i_efv = (g_inputParam[NEC_LIMIT] < 0.5) ? lip_table_field(&lip_opt, "Efv_np") : -1;
+  if (i_efv >= 0) ib_init();
   i_kappa = lip_table_field(&lip_opt, "kappa");
   i_D = lip_table_field(&lip_opt, "D_cuair"); i_dh = lip_table_field(&lip_opt, "dh_dY");
   if (lip_src_read("lip_tables/target_source.bin", &lip_src)) { printLog("! lip: cannot read target_source.bin\n"); QUIT_PLUTO(1); }
@@ -348,6 +376,10 @@ void LipSource(Data *d, double dt, timeStep *Dts, Grid *grid)
         NVAR_LOOP(nv2) vv[nv2] = d->Vc[nv2][k][j][i];
         double rho = vv[RHO] * LIP_RHO_SI, Y = lip_Y(vv), T = T_cell[j][i];
         Qc[j] = 4.0 * CONST_PI * lip_interp(&lip_opt, i_nec, log10(rho), log10(T), Y, 1);
+        if (i_efv >= 0) {   /* A9.3: linear (zero-aware) Efv at the query state times the band integral at T */
+          double efv = lip_interp(&lip_opt, i_efv, log10(rho), log10(T), Y, 0);
+          if (efv > 0.0) Qc[j] += 4.0 * CONST_PI * 6.0 * CONST_PI * efv * ib_get(T);
+        }
         Qdep[j] = 0.0;
         if (mode >= 2 && Y > 0.5) {
           double w = Qc[j] * dz[j - JBEG];

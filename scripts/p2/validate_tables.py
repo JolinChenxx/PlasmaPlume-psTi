@@ -34,8 +34,15 @@ def main(argv=None):
            "nonmonotone_e": int((np.diff(e, axis=1) <= 0).sum()),
            "nonmonotone_p": int((np.diff(p, axis=1) <= 0).sum())}
     if (a.dir / "cond.bin").exists():
-        _, cnd = read_bin(a.dir / "cond.bin")
-        fm = np.nan_to_num(cnd.get("failmask", np.zeros_like(e)), nan=1.0) > 0.5
+        axc, cnd = read_bin(a.dir / "cond.bin")
+        if "failmask" not in cnd:
+            raise SystemExit("cond.bin without failmask (astra 1214-psTi-H minor)")
+        for k in ("log10_rho", "log10_T", "Y_met"):
+            if not np.array_equal(axc[k], ax[k]):
+                raise SystemExit(f"axis {k} differs between eos.bin and cond.bin")
+        out["cold_limit_nodes"] = int((np.nan_to_num(cnd["failmask"]) > 1.5).sum())
+        out["g1min_file"] = (a.dir / "g1min.txt").read_text().strip() if (a.dir / "g1min.txt").exists() else None
+        fm = (lambda m: (m > 0.5) & (m < 1.5))(np.nan_to_num(cnd["failmask"], nan=1.0))  # A9.3: 2 = cold limit, not a failure
         T = 10.0 ** lt
         R = 10.0 ** lr
         out["failed_total"] = int(fm.sum())
