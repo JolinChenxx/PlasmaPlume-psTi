@@ -364,3 +364,16 @@ eos.bin (e, p, n_e) is rebuilt with the condensed phase. Transport is recomputed
   - The builder writes a validation block to the manifest: non-finite, non-positive and non-monotone e/p counts, and failed-node counts in total and above 1500 K.
   - Members start only if the EOS validation counts are zero.
   - `np.trapezoid` is replaced by `scipy.integrate.trapezoid` (NumPy 1.26 compatibility).
+
+### A9.2 (2026-12-14 13:40 UTC+8): fixes from astra 1214-psTi-H. The first v2 (E) members are superseded and rerun
+1. **Imaging:** the condensed fields Efv_np and fv_np are interpolated LINEARLY (zero-aware). With log interpolation and a zero floor they vanished across phase boundaries: 2.7e-6 → 7e-54 at 1 kg/m³, 4200 K. The NP light of the first v2 frames was therefore strongly underestimated.
+2. **Tables v2e_t2** (scripts/p2/fix_np_fill.py):
+   - At failed nodes, the condensed fields are refilled linearly.
+   - nec_np is recomputed from the refilled Efv_np with the declared band integral.
+   - The gas part of the thin NEC is refilled separately, and nec_thin = gas + nec_np holds everywhere (checked).
+   - Before the fix, 500 plume-box nodes had nec_np > nec_thin.
+3. **Sound speed:**
+   - The Gamma1 ≥ 1 bound in pluto/lip/lip_tables.c holds only for reacting ideal gases. The two-phase equilibrium sound speed is lower (Gamma1 ≈ 0.06 at 30 kg/m³, 2500 K, Y = 1), and the bound overestimated c by ~4x.
+   - Condensing tables now carry g1min.txt with a numerical floor of 0.01. v1 tables have no file, so the default stays 1.
+4. **Consequence:** the members M1e–M4e, M1e-t and M2e-t computed with the v2e_t tables and the old executable are SUPERSEDED. Their frames (sent 13:00 as preliminary) are not used for conclusions; they are rerun with v2e_t2 and the rebuilt executable.
+5. **Exposure metric:** the failed-stencil metal-mass fraction is kept. Interpolation-weighted exposure, weighted by metal mass and by emissivity, is added in the next diagnostic pass.

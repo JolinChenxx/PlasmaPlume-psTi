@@ -95,6 +95,22 @@ int lip_eos_init(LipEOS *eos, const char *path)
   eos->ip = lip_table_field(&eos->tab, "p");
   eos->ine = lip_table_field(&eos->tab, "ne");
   if (eos->ie < 0 || eos->ip < 0 || !eos->tab.lf[eos->ie] || !eos->tab.lf[eos->ip]) return 9;
+  /* A9.2 (astra 1214-psTi-H): the lower bound Gamma1 >= 1 holds for reacting ideal gases only. Condensing (v2e)
+     tables ship g1min.txt next to eos.bin with a smaller bound (two-phase equilibrium sound speed); default 1. */
+  eos->g1min = 1.0;
+  {
+    char gp[1024];
+    const char *sl = strrchr(path, '/');
+    const char *bs = strrchr(path, '\\');
+    if (bs && (!sl || bs > sl)) sl = bs;
+    size_t n = sl ? (size_t)(sl - path + 1) : 0;
+    if (n < sizeof(gp) - 16) {
+      memcpy(gp, path, n);
+      strcpy(gp + n, "g1min.txt");
+      FILE *fg = fopen(gp, "r");
+      if (fg) { double g; if (fscanf(fg, "%lf", &g) == 1 && g > 0.0 && g <= 1.0) eos->g1min = g; fclose(fg); }
+    }
+  }
   return 0;
 }
 
@@ -156,7 +172,7 @@ double lip_eos_cs2(const LipEOS *eos, double rho, double T, double Y)
   double p = lip_eos_p(eos, rho, T, Y);
   if (p > 0.0) {
     double g1 = c2 * rho / p;
-    if (!(g1 >= 1.0)) g1 = 1.0;
+    if (!(g1 >= eos->g1min)) g1 = eos->g1min;
     if (g1 > 5.0 / 3.0) g1 = 5.0 / 3.0;
     c2 = g1 * p / rho;
   }

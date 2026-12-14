@@ -165,6 +165,10 @@ def main(argv=None):
     (o / "remap_in/remap.txt").write_text(f"{T_H * 1e9:.9e}\n# psTi source A handoff (A8 §1): P={a.P} mW w0={a.w0} um f_u={a.fu} {a.member}\n")
     for fn in ("eos.bin", "opt.bin"):
         shutil.copy2(a.tables / fn, o / "lip_tables" / fn)
+    if (a.tables / "g1min.txt").exists():   # A9.2: Gamma1 floor of condensing tables, read by lip_eos_init
+        shutil.copy2(a.tables / "g1min.txt", o / "lip_tables" / "g1min.txt")
+    if a.all_mass and not (a.tables / "cond.bin").exists():
+        raise SystemExit("--all-mass needs condensing (v2e) tables with cond.bin (astra 1214-psTi-H)")
     zero_source(o / "lip_tables/target_source.bin", a.r_um * 1e-6)
     amb = P.get("psTi_ambient")
     params = {"E_PULSE": 0.0, "D_BEAM": 2 * a.w0 * 1e-6, "FWHM": P.get("psTi_tau_fwhm"), "T_PEAK": 0.0,

@@ -23,7 +23,7 @@ int    lip_table_field(const LipTable *t, const char *name); /* index or -1 */
 double lip_interp(const LipTable *t, int k, double lrho, double lT, double Y, int log);
 
 /* ---- EOS on top of eos.bin (fields e [J/kg], p [Pa]) : SI units ---- */
-typedef struct { LipTable tab; int ie, ip, ine; } LipEOS;
+typedef struct { LipTable tab; int ie, ip, ine; double g1min; } LipEOS;   /* g1min: lower bound of Gamma1 (A9.2) */
 int    lip_eos_init(LipEOS *eos, const char *path);
 double lip_eos_e(const LipEOS *eos, double rho, double T, double Y);          /* J/kg */
 double lip_eos_p(const LipEOS *eos, double rho, double T, double Y);          /* Pa */

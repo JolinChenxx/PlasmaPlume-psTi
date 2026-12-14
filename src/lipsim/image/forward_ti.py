@@ -79,8 +79,11 @@ class TablesTi:
         if (self.dir / "cond.bin").exists():          # PREREG_psTi A9: equilibrium-condensation tables (v2e)
             _, cnd = read_bin(self.dir / "cond.bin")
         self.has_np = "Efv_np" in cnd
-        for k, v in {**eos, **pop, **spc, **{k: cnd[k] for k in ("Efv_np", "fv_np") if k in cnd}}.items():
+        for k, v in {**eos, **pop, **spc}.items():
             self.lf[k] = np.log10(np.maximum(v, LOG_FLOOR))
+        # astra 1214-psTi-H blocker: condensed fields vanish across a phase boundary; log interpolation with a zero
+        # floor erases them, so they are interpolated LINEARLY (zero-aware)
+        self.lin = {k: np.asarray(cnd[k], float) for k in ("Efv_np", "fv_np") if k in cnd}
         self.p_all_positive = bool(np.all(eos["p"] > 0))
 
     @staticmethod
@@ -99,6 +102,13 @@ class TablesTi:
     def field(self, name, wts):
         """log10 bilinear in (ρ, T) at the two Y nodes, linear in Y; placeholder zeros stay zero."""
         i, wa, j, wb, k, wc = wts
+        if name in getattr(self, "lin", {}):
+            v = self.lin[name]
+            out = 0.0
+            for dk, fk in ((0, 1.0 - wc), (1, wc)):
+                out = out + fk * ((1 - wa) * (1 - wb) * v[i, j, k + dk] + wa * (1 - wb) * v[i + 1, j, k + dk]
+                                  + (1 - wa) * wb * v[i, j + 1, k + dk] + wa * wb * v[i + 1, j + 1, k + dk])
+            return np.maximum(out, 0.0)
         v = self.lf[name]
         out = 0.0
         for dk, fk in ((0, 1.0 - wc), (1, wc)):
